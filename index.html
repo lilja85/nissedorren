@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#140c0c">
+<title>Nissedörren</title>
+<style>
+:root{--bg:#140c0c;--card:#221414;--line:#3a2323;--txt:#f6ece4;--mut:#c7b2a6;--red:#c8312b;--gold:#f2c46d;--grn:#3f8f5a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#setup{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:1.6rem;margin:.2em 0 .1em}
+h2{font-size:1.05rem;margin:0 0 .6em;color:var(--gold)}
+p.sub{color:var(--mut);margin:0 0 1em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:#3a2626;color:var(--txt);cursor:pointer;min-height:46px}
+button.primary{background:var(--red);font-weight:600}
+button.big{width:100%;font-size:1.15rem;padding:16px}
+button.rec{background:#7a1f1f}
+button.rec.on{background:#e0352d;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 auto}
+textarea,input[type=text],input[type=url],input[type=time],select{font:inherit;width:100%;background:#120a0a;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px}
+label{display:block;margin:.7em 0 .2em;color:var(--mut);font-size:.92rem}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--txt);font-size:1rem;margin:.6em 0}
+label.chk input{width:22px;height:22px;flex:none}
+input[type=range]{width:100%}
+[hidden]{display:none!important}
+#recOv{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.ovTop{display:flex;gap:10px;justify-content:space-between;align-items:center;color:var(--mut)}
+#ovText{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(1.5rem,6.5vw,2.6rem);line-height:1.3;overflow:auto;padding:8px}
+button:disabled{opacity:.4}
+.msg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.msg:first-child{border-top:0}
+.msg .name{flex:1 1 100%;min-width:0}
+.msg button{min-height:40px;padding:8px 11px}
+.meter{height:10px;background:#120a0a;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:2px 0 4px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--grn),var(--gold),var(--red))}
+.warn{background:#3a2a10;border:1px solid #6b4d17;color:#f7dca4;border-radius:10px;padding:10px;font-size:.9rem;margin:8px 0}
+.mut{color:var(--mut);font-size:.9rem}
+#pad{height:190px;border:2px dashed #6b4d17;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:1.1rem;color:var(--mut);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .15s,border-color .15s}
+#pad.hit{background:#4a3410;border-color:var(--gold);color:var(--txt)}
+#pad.wake{background:#1f4a2c;border-color:#6fd08f;color:#fff;font-size:1.4rem}
+.vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;font-size:.95rem}
+.vals b{font-size:1.25rem;color:var(--gold);font-variant-numeric:tabular-nums}
+#padLog{margin:8px 0 0;padding-left:1.4em;font-size:.88rem}
+#stage{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(255,200,110,.85),rgba(255,140,60,.35) 35%,transparent 70%);opacity:0;transition:opacity .6s}
+#stage.play #glow{opacity:1}
+#stage.black #glow{display:none}
+#star{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:min(55vw,55vh);line-height:1;color:#ffd77a;text-shadow:0 0 30px #ffb340,0 0 80px #ff8c2a;animation:breathe 3s ease-in-out infinite;pointer-events:none}
+#stage.star #star{display:block}
+#stage.play #star{animation:spin 2s linear infinite}
+@keyframes breathe{50%{opacity:.55;transform:translate(-50%,-50%) scale(.92)}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#exit{position:absolute;left:0;top:0;width:90px;height:90px;z-index:2}
+#hint{position:absolute;bottom:20px;width:100%;text-align:center;color:#666;font-size:.85rem;transition:opacity 1s}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff6d0;box-shadow:0 0 10px 3px #ffd27a;animation:fly 1.6s ease-out forwards;pointer-events:none}
+@keyframes fly{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>🎄 Nissedörren</h1>
+  <p class="sub">Barnen knackar eller trycker – nissen svarar. Ställ in här och tryck sedan <b>Starta nisseläge</b>.</p>
+  <div id="warn"></div>
+
+  <div class="card">
+    <h2>1. Nissens meddelanden</h2>
+    <label for="flt">Visa</label>
+    <select id="flt">
+      <option value="all">Alla</option>
+      <option value="today">Dagens (datum)</option>
+      <option value="days">Alla dagstexter (1–24 dec)</option>
+      <option value="general">Allmänna hälsningar</option>
+      <option value="grumpy">Tjat – ”ni stör!”</option>
+      <option value="sleep">Natt – nissen sover</option>
+    </select>
+    <div id="list" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="recBtn" class="rec">🎙 Spela in</button>
+      <button id="fileBtn">📁 Ljudfil</button>
+    </div>
+    <input id="file" type="file" accept="audio/*" multiple hidden>
+    <label for="txt">…eller skriv något nissen ska säga (talsyntes)</label>
+    <textarea id="txt" rows="2" placeholder="Hej hej! Tack för gröten igår, den var jättegod!"></textarea>
+    <div class="row" style="margin-top:8px"><button id="addText">Lägg till text</button></div>
+    <div class="row" style="margin-top:8px"><button id="clearAll">🗑 Rensa alla meddelanden</button></div>
+    <p class="mut">Datum = texten hör till den dagen. Typ: <b>Hälsning</b> (slumpas när dagens texter är slut), <b>Tjat</b> (nissen klagar när barnen knackar ofta), <b>Natt</b> (bara under nattläget).</p>
+  </div>
+
+  <div class="card">
+    <h2>Julkalender – Nimbus</h2>
+    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt (inom 4 minuter) klagar nissen ibland – oftare ju fler gånger det knackats under dagen.</p>
+    <button id="loadNimbus" class="primary">⭐ Ladda in Nimbus-texterna (72 dagstexter + hälsningar, tjat och natt)</button>
+    <p id="today" class="mut"></p>
+    <button id="resetToday">Börja om dagens texter</button>
+  </div>
+
+  <div class="card">
+    <h2>2. Tomteröst</h2>
+    <label for="rate">Ljusare röst (inspelningar och text) – <span id="rateV"></span></label>
+    <input id="rate" type="range" min="1" max="1.8" step="0.05">
+    <label class="chk"><input id="chime" type="checkbox"> Magiskt klockspel före meddelandet</label>
+    <button id="test" class="primary">▶ Testa nu</button>
+    <p class="mut">Tips: prata långsamt och lite viskande när du spelar in. Runt ×1,3–1,4 blir det en liten nisse.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Hur väcker man nissen?</h2>
+    <label class="chk"><input id="tap" type="checkbox"> Tryck på skärmen</label>
+    <label class="chk"><input id="tapDouble" type="checkbox"> …kräv dubbeltryck (knack-knack på skärmen)</label>
+    <label class="chk"><input id="motion" type="checkbox"> Knacka nära telefonen (rörelsesensor)</label>
+    <div class="meter"><i id="mMeter"></i></div>
+    <label for="motionThr">Gräns knack – <span id="motionThrV"></span> (lägre = känsligare)</label>
+    <input id="motionThr" type="range" min="0.2" max="6" step="0.1">
+    <label class="chk"><input id="mic" type="checkbox"> Knacka – lyssna med mikrofonen</label>
+    <div class="meter"><i id="micMeter"></i></div>
+    <label for="micThr">Gräns ljud – <span id="micThrV"></span> (lägre = känsligare)</label>
+    <input id="micThr" type="range" min="0.05" max="0.95" step="0.01">
+    <label class="chk"><input id="dbl" type="checkbox"> Kräv två knack (knack-knack) – färre falsklarm</label>
+    <label for="cooldown">Paus efter ett meddelande – <span id="cooldownV"></span></label>
+    <input id="cooldown" type="range" min="2" max="120" step="1">
+  </div>
+
+  <div class="card">
+    <h2>Testyta – prova knackandet</h2>
+    <div id="pad"><span id="padTxt">Knacka på dörren – eller tryck här</span></div>
+    <div class="vals">
+      <div>Rörelse nu <b id="mVal">–</b><br><span class="mut">gräns <span id="mThrTxt"></span></span></div>
+      <div>Ljud nu <b id="micVal">–</b><br><span class="mut">gräns <span id="micThrTxt"></span></span></div>
+      <div>Väckningar <b id="wakeCnt">0</b><br><span class="mut">knack <span id="knockCnt">0</span></span></div>
+    </div>
+    <label class="chk"><input id="testPlay" type="checkbox"> Spela nissen när testet lyckas</label>
+    <div class="row"><button id="micStart">🎤 Starta mikrofonen</button><button id="padReset">Nollställ</button></div>
+    <ol id="padLog" class="mut"></ol>
+    <p class="mut">Knacka som barnen kommer att göra, och gå förbi dörren. Rätt gräns ger en väckning för knack-knack men ingen när du går förbi. Lamporna i Home Assistant tänds bara i nisseläget.</p>
+  </div>
+
+  <div class="card">
+    <h2>4. Ordning och nattläge</h2>
+    <label for="mode">Ordning</label>
+    <select id="mode">
+      <option value="random">Slumpa (aldrig samma två gånger i rad)</option>
+      <option value="seq">I tur och ordning</option>
+    </select>
+    <label class="chk"><input id="nightOn" type="checkbox"> Nattläge – nissen sover</label>
+    <div class="row">
+      <div><label for="nightFrom">Från</label><input id="nightFrom" type="time"></div>
+      <div><label for="nightTo">Till</label><input id="nightTo" type="time"></div>
+    </div>
+    <p class="mut">Under nattläget spelas bara 🌙-meddelanden. Finns inga är nissen helt tyst.</p>
+  </div>
+
+  <div class="card">
+    <h2>5. Skärm och Home Assistant</h2>
+    <label for="visual">I nisseläge</label>
+    <select id="visual">
+      <option value="glow">Svart, men glöder och gnistrar när nissen pratar</option>
+      <option value="star">Glödande stjärna att trycka på (telefonen syns)</option>
+      <option value="black">Helt svart (telefonen är gömd)</option>
+    </select>
+    <label for="webhook">Home Assistant-webhook (valfritt) – anropas vid varje väckning</label>
+    <input id="webhook" type="text" placeholder="/api/webhook/nisse-k7Qx93mPz2">
+    <p class="mut">Ligger sidan i Home Assistant (/local/) räcker sökvägen ovan. Anropas inte under nattläget.</p>
+  </div>
+
+  <button id="go" class="primary big">✨ Starta nisseläge</button>
+  <p class="mut" style="text-align:center">Avsluta nisseläget: håll fingret i övre vänstra hörnet i 3 sekunder.<br>Ha telefonen på laddning och slå gärna på ”Förbli vaken” under Utvecklaralternativ.</p>
+</div>
+
+<div id="recOv" hidden>
+  <div class="ovTop"><span id="ovPos"></span><span id="ovMeta"></span><button id="ovClose">✕ Stäng</button></div>
+  <div id="ovText"></div>
+  <div id="ovStatus" class="mut" style="text-align:center"></div>
+  <button id="ovRec" class="rec big">🎙 Spela in</button>
+  <div class="row"><button id="ovPlay">▶ Lyssna</button><button id="ovDel">↺ Ta bort inspelning</button></div>
+  <div class="row"><button id="ovPrev">‹ Föregående</button><button id="ovNext">Nästa ›</button></div>
+</div>
+
+<div id="stage" hidden>
+  <div id="glow"></div>
+  <div id="star">★</div>
+  <div id="exit"></div>
+  <div id="hint">Håll i övre vänstra hörnet 3 s för att avsluta</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+
+/* ---------- inställningar ---------- */
+const DEF={rate:1.3,chime:true,tap:true,tapDouble:true,testPlay:false,motion:false,mic:false,dbl:true,motionThr:1.5,micThr:0.35,cooldown:8,
+  mode:'random',nightOn:true,nightFrom:'19:30',nightTo:'06:30',visual:'glow',webhook:'',seq:0,lastId:null,
+  pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all'};
+const S=Object.assign({},DEF);
+try{Object.assign(S,JSON.parse(localStorage.getItem('nisse-s')||'{}'));}catch(e){}
+function save(){try{localStorage.setItem('nisse-s',JSON.stringify(S));}catch(e){}}
+
+function note(msg){const d=document.createElement('div');d.className='warn';d.textContent=msg;$('#warn').appendChild(d);}
+
+/* ---------- lagring (IndexedDB) ---------- */
+let MSGS=[];let dbp=null;
+function openDB(){
+  if(dbp)return dbp;
+  dbp=new Promise((res,rej)=>{try{
+    const r=indexedDB.open('nissedorren',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  }catch(e){rej(e);}});
+  return dbp;
+}
+function tx(mode,fn){return openDB().then(d=>new Promise((res,rej)=>{
+  const t=d.transaction('m',mode);const r=fn(t.objectStore('m'));
+  t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);
+}));}
+async function load(){
+  try{MSGS=(await tx('readonly',s=>s.getAll()))||[];}
+  catch(e){MSGS=[];note('Kunde inte öppna lagringen – meddelanden finns bara kvar tills sidan stängs.');}
+  MSGS.sort((a,b)=>a.order-b.order);render();
+}
+async function addMsg(m){
+  m.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(m.order==null)m.order=Date.now();
+  MSGS.push(m);if(!m.bulk)render();delete m.bulk;
+  try{await tx('readwrite',s=>s.put(m));}catch(e){note('Kunde inte spara meddelandet permanent.');}
+}
+async function updMsg(m){render();try{await tx('readwrite',s=>s.put(m));}catch(e){}}
+async function delMsg(id){MSGS=MSGS.filter(m=>m.id!==id);bufs.delete(id);render();try{await tx('readwrite',s=>s.delete(id));}catch(e){}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+
+function mkBtn(t,f,title){const b=document.createElement('button');b.textContent=t;b.onclick=f;if(title)b.title=title;return b;}
+function render(){
+  const L=$('#list');L.innerHTML='';
+  if(!MSGS.length){updateToday();L.innerHTML='<div class="mut">Inga meddelanden än. Spela in, välj en ljudfil eller skriv en text.</div>';return;}
+  updateToday();
+  const shown=currentShown();
+  const recd=shown.filter(m=>m.kind==='audio').length;
+  const head=document.createElement('div');head.className='mut';head.style.marginBottom='6px';
+  head.textContent=shown.length+' meddelanden här, '+recd+' inspelade med din röst (🎵), '+(shown.length-recd)+' talsyntes (💬).';
+  L.appendChild(head);
+  if(!shown.length){L.insertAdjacentHTML('beforeend','<div class="mut">Inget att visa med det här filtret.</div>');return;}
+  shown.forEach(m=>{
+    const d=document.createElement('div');d.className='msg';
+    const n=document.createElement('div');n.className='name';
+    n.textContent=(m.kind==='text'?'💬 ':'🎵 ')+(m.text||m.name||'');
+    const sel=document.createElement('select');sel.style.width='auto';sel.style.padding='6px';
+    sel.innerHTML='<option value="0">–</option>'+Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' dec</option>').join('');
+    sel.value=String(m.day||0);sel.onchange=()=>{m.day=parseInt(sel.value,10)||0;updMsg(m);};
+    const cat=document.createElement('select');cat.style.width='auto';cat.style.padding='6px';
+    cat.innerHTML='<option value="general">Hälsning</option><option value="grumpy">Tjat</option><option value="sleep">Natt</option>';
+    cat.value=catOf(m);cat.onchange=()=>{m.cat=cat.value;m.sleep=cat.value==='sleep';updMsg(m);};
+    d.append(n,sel,cat,
+      mkBtn('▶',()=>{unlock();playMsg(m);},'Lyssna'),
+      mkBtn('🎙',()=>openRec(m),'Spela in med din röst'),
+      mkBtn('✕',()=>{if(confirm('Ta bort "'+(m.text||m.name)+'"?'))delMsg(m.id);},'Ta bort'));
+    L.appendChild(d);
+  });
+}
+function currentShown(){
+  const f=S.flt,td=todayDay();
+  return MSGS.filter(m=>f==='all'||(f==='today'?(td&&m.day===td):f==='days'?m.day>0:(!m.day&&catOf(m)===f)))
+    .sort((a,b)=>((a.day||99)-(b.day||99))||(CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b)))||(a.order-b.order));
+}
+
+/* ---------- inspelning per rad ---------- */
+let recList=[],recIdx=0,ovRec=null,ovStream=null,ovChunks=[];
+const CATNAME={general:'Hälsning',grumpy:'Tjat',sleep:'Natt'};
+function openRec(m){
+  recList=currentShown();recIdx=Math.max(0,recList.findIndex(x=>x.id===m.id));
+  $('#recOv').hidden=false;showRec();
+}
+function showRec(){
+  const m=recList[recIdx];if(!m)return;
+  $('#ovPos').textContent=(recIdx+1)+' av '+recList.length;
+  $('#ovMeta').textContent=m.day?m.day+' december':CATNAME[catOf(m)];
+  $('#ovText').textContent=m.text||m.name||'';
+  const has=m.kind==='audio'&&!!m.blob;
+  $('#ovStatus').textContent=has?'✓ Inspelad. Tryck ▶ för att lyssna med tomterösten, eller spela in igen.':'Inte inspelad än.';
+  $('#ovRec').textContent=has?'🎙 Spela in igen':'🎙 Spela in';
+  $('#ovPlay').disabled=!has;$('#ovDel').disabled=!(has&&m.text);
+  $('#ovPrev').disabled=recIdx===0;$('#ovNext').disabled=recIdx>=recList.length-1;
+}
+function recording(){return ovRec&&ovRec.state==='recording';}
+$('#ovRec').onclick=async()=>{
+  const b=$('#ovRec');
+  if(recording()){ovRec.stop();return;}
+  if(typeof MediaRecorder==='undefined'||!navigator.mediaDevices){$('#ovStatus').textContent='Inspelning stöds inte här. Sätt Chrome-flaggan för den här adressen.';return;}
+  try{ovStream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(e){$('#ovStatus').textContent='Mikrofonen är blockerad ('+(e.message||e.name)+'). Sätt Chrome-flaggan för den här adressen och tillåt mikrofonen.';return;}
+  const m=recList[recIdx];ovChunks=[];ovRec=new MediaRecorder(ovStream);
+  ovRec.ondataavailable=e=>{if(e.data&&e.data.size)ovChunks.push(e.data);};
+  ovRec.onstop=async()=>{
+    ovStream.getTracks().forEach(t=>t.stop());b.classList.remove('on');
+    m.blob=new Blob(ovChunks,{type:ovRec.mimeType||'audio/webm'});m.kind='audio';bufs.delete(m.id);
+    await updMsg(m);showRec();
+  };
+  ovRec.start();b.classList.add('on');b.textContent='⏹ Stoppa';$('#ovStatus').textContent='🔴 Spelar in – läs texten ovan.';
+};
+$('#ovPlay').onclick=()=>{const m=recList[recIdx];if(m){unlock();playMsg(m);}};
+$('#ovDel').onclick=()=>{
+  const m=recList[recIdx];if(!m||!confirm('Ta bort inspelningen? Texten blir talsyntes igen.'))return;
+  m.kind='text';delete m.blob;bufs.delete(m.id);updMsg(m);showRec();
+};
+$('#ovPrev').onclick=()=>{if(recording()||recIdx===0)return;recIdx--;showRec();};
+$('#ovNext').onclick=()=>{if(recording()||recIdx>=recList.length-1)return;recIdx++;showRec();};
+$('#ovClose').onclick=()=>{if(recording())ovRec.stop();$('#recOv').hidden=true;render();};
+
+$('#clearAll').onclick=async()=>{
+  if(!MSGS.length)return;
+  if(!confirm('Ta bort alla '+MSGS.length+' meddelanden, även dina inspelningar? Det går inte att ångra.'))return;
+  MSGS=[];bufs.clear();S.pdIds=[];save();
+  try{await tx('readwrite',s=>s.clear());}catch(e){}
+  render();
+};
+
+/* ---------- ljud ---------- */
+let ctx=null;
+function unlock(){
+  try{
+    if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C();}
+    if(ctx.state==='suspended')ctx.resume();
+    const b=ctx.createBuffer(1,1,22050);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);
+  }catch(e){}
+  try{window.speechSynthesis&&speechSynthesis.getVoices();}catch(e){}
+}
+const bufs=new Map();
+function blobAB(b){return b.arrayBuffer?b.arrayBuffer():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsArrayBuffer(b);});}
+function decode(ab){return new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});}
+async function getBuf(m){
+  if(bufs.has(m.id))return bufs.get(m.id);
+  if(!ctx)unlock();
+  const b=await decode(await blobAB(m.blob));bufs.set(m.id,b);return b;
+}
+function chime(){
+  if(!ctx)return Promise.resolve();
+  const t0=ctx.currentTime+0.03;
+  [1568,1976,2349,3136,2637].forEach((f,i)=>{
+    const t=t0+i*0.09;
+    [[1,0.13,1.4],[2.76,0.035,0.5]].forEach(([mult,peak,len])=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=f*mult;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+      o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+len+0.05);
+    });
+  });
+  return new Promise(r=>setTimeout(r,900));
+}
+async function playAudioMsg(m){
+  const b=await getBuf(m);
+  return new Promise(res=>{
+    const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=S.rate;
+    s.connect(ctx.destination);s.onended=()=>res();s.start();
+    setTimeout(res,b.duration/S.rate*1000+1500);
+  });
+}
+function svVoice(){try{return speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang))||null;}catch(e){return null;}}
+function speak(text){
+  return new Promise(res=>{
+    if(!window.speechSynthesis)return res();
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang='sv-SE';
+    const v=svVoice();if(v)u.voice=v;
+    u.pitch=Math.min(2,1+(S.rate-1)*2);u.rate=0.95;
+    u.onend=u.onerror=()=>res();
+    speechSynthesis.speak(u);
+    setTimeout(res,3000+text.length*150);
+  });
+}
+async function playMsg(m){
+  if(!ctx)unlock();
+  if(m.kind==='text')return speak(m.text);
+  return playAudioMsg(m);
+}
+
+/* ---------- Nimbus-texterna ---------- */
+const NIMBUS={
+days:[
+ ["Hej hej! Jag heter Nimbus. Jag landade med mössan först i natt, så jag har fortfarande lite snö i örat.",
+  "Har ni hittat något än? Jag tycker det luktar lite rött här inne. Konstigt, va?",
+  "Jag hörde någon ropa alldeles nyss! Var det ni? Det lät nästan som julmagi."],
+ ["Atjoo! Oj, förlåt. Hoppas inte fler stjärnor flög iväg nu.",
+  "Hur går letandet? Jag tittade under en sked, men där fanns bara en smula.",
+  "Stor, mellan, liten. Eller var det liten, mellan, stor? Jag blir alldeles snurrig."],
+ ["Home Nisse startar. Pip, pip. Systemet säger: pappa behöver kaffe. Stämmer det?",
+  "Jag har letat efter knappen för lördagsgodis hela natten. Har ni sett den någonstans?",
+  "Jag känner musik i fötterna! Har ni dansat redan? Mina tår vill också vara med."],
+ ["Min snällhetsradar piper! Den luktar kanel i dag. Väldigt mycket kanel.",
+  "Hur går det i köket? Jag fick nästan smulor i mössan bara av att tänka på det.",
+  "Jag såg någon göra något snällt. Jag säger inte vem. Men mätaren blev glad."],
+ ["Hej! Jag har lånat några mjuka tunnlar. De luktar lite tvätt. Är det normalt?",
+  "Har ni hittat alla kontroller? Jag sprang fel tre gånger och hamnade i tvättkorgen.",
+  "Rött, grönt, och sen? Min karta är upp och ner igen."],
+ ["Hihi. Jag har ett skämt i fickan som kittlas. Har ni hört det än?",
+  "Har pappa stönat än? Mitt skämtprogram säger att det är ett väldigt gott tecken.",
+  "Skrattenergin stiger! Jag kände det ända upp i mössan."],
+ ["Jag är inte alls hungrig. Jag har bara råkat smaka på en sjö. Och en skog. Kanske två.",
+  "Hur ser er karta ut? Kom ihåg att inte äta upp vägen hem.",
+  "Mmm, det luktar glasyr. Min mage tycker att det här är en mycket bra karta."],
+ ["Psst! Viska! Har pappa varit nära köket i dag?",
+  "Home Nisse blinkar rött. Det är något med vänster sida. Jag vågar inte titta.",
+  "Är det klart? Jag har hållit andan så länge att mössan nästan blev blå."],
+ ["Jag har sett en portal! Den gillar färger. Och jag gillar portalen.",
+  "Hur går det med färgerna? Röd har jag ju på huvudet, men den räknas nog inte.",
+  "Portalen surrar! Något minne försöker komma igenom. Kanske ett som luktar glögg?"],
+ ["Tomten kan inte läsa tankar. Tur, för jag tänker nästan bara på pepparkakor.",
+  "Har ni ritat än? Jag ritade en ren, men den blev en potatis med horn.",
+  "Min minisäck är tom och väntar. Den är lite nyfiken, precis som jag."],
+ ["Schhh. Gnistor är blyga. Om man pratar för högt gömmer de sig bakom soffan.",
+  "Har ni sett något som glittrar? Jag hittade bara en glittrig strumpa.",
+  "Lys försiktigt, inte i nissens ögon! Nu ser jag bara prickar."],
+ ["Tolv stjärnor! Halvvägs! Jag har dansat på köksbordet hela natten. Säg inget till pappa.",
+  "Det luktar saffran i hela huset. Mätaren brummar som en glad katt.",
+  "Jäser degen? Jag försökte också jäsa, men jag blev bara trött."],
+ ["I natt var det luciatåg här. Ingen visste vem som var Lucia. Det blev lite rörigt.",
+  "Har musen fortfarande glitter på svansen? Hon tror att hon bestämmer.",
+  "Jag hörde sång! Mätaren blev alldeles lugn och mjuk."],
+ ["Jag hittade en låda med små människor inuti. Pappa säger att den heter TV. Jag tror honom inte riktigt.",
+  "Har ni betalat biljetten? Den kostar en kram. Jag tar inte kort.",
+  "Kom ihåg att dela popcornen rättvist. Popcornspöket finns inte. Tror jag."],
+ ["Är ostbågar verkligen mat? De ser ut som krokar. Väldigt gula krokar.",
+  "Hur tokigt pynt går det att rita? Jag tänker mig en julgran med en ko i toppen.",
+  "Mina fingrar är orange i dag. Jag vet inte varför. Fråga inte."],
+ ["Hm. Mätaren låter lite ledsen i dag. Den säger knak, och sen ingenting.",
+  "Har ni sagt något fint till någon? Mätaren lyssnar extra noga i dag.",
+  "Där! Jag hörde ett snällt ord. Det pirrade i hela mössan."],
+ ["En stjärna vill ut och resa. Den har redan packat en liten väska.",
+  "Vem ska få ert kort? Nej, säg inget! Jag älskar överraskningar.",
+  "Människor har brevlådor. Nissar har renar. Renar är dåliga på att hålla i frimärken."],
+ ["En stjärna har rymt ut i mörkret! Den gillar lampor. Precis som jag.",
+  "Har ni räknat några ljus än? Jag kom till tre, sen somnade jag.",
+  "Klä er varmt! Nissar fryser aldrig, men jag har ändå två mössor på mig."],
+ ["Aj aj aj, min säng är full av pepparkakssmulor. Det knastrar varje gång jag vänder mig.",
+  "Hur går bygget? Kom ihåg att mössan också behöver en säng.",
+  "Får jag ha en rutschkana i mitt nya hus? Eller en hiss? Eller båda?"],
+ ["Hjälp! Eller nej, jag menar, allt är bra. Burken hoppade bara lite.",
+  "Det är lite trångt här inne. Och glaset är kallt mot näsan.",
+  "Har ni planerat något bus? Jag säger ingenting. Jag är bara en liten nisse."],
+ ["Puh! Den där nyckeln är tyngre än en ren. Jag tror att den vill ha fler händer.",
+  "Har ni burit tillsammans? Nyckeln blir bara lätt när man samarbetar. Konstig nyckel.",
+  "Något stort är på väg. Jag känner det i tårna. Och i mössan."],
+ ["Snöstormen tog Tomtens karta. Nu är den i bitar. Precis som min sista pepparkaka.",
+  "Har ni lagt pusslet? Jag försökte, men jag lade en bit på huvudet.",
+  "Vad står det på baksidan? Jag vågar inte titta. Jo, kanske lite."],
+ ["Bara en dag kvar till julafton! Jag är så pirrig att mössan snurrar.",
+  "Ett hjärta, ett skratt och en hjälpande hand. Jag har bara en mössa. Räcker det?",
+  "Jag har tittat på er hela december. Ni är riktigt bra på julmagi. Säg inte att jag sa det."],
+ ["God jul! God jul! God jul! Jag kunde inte bestämma mig, så jag sa det tre gånger.",
+  "Har ni hittat den sista stjärnan? Mätaren lyser så starkt att jag måste blunda.",
+  "Och jag rörde INTE vänster diskho. Fråga pappa. God jul, julmagiker!"]
+],
+general:[
+ "Hej julmagiker! Det är bara jag, Nimbus. Jag var tvungen att säga hej.",
+ "Har ni sett min andra vante? Jag har bara en. Den andra är nog ute på äventyr.",
+ "Visste ni att nissar nyser glitter? Atjoo! Oj. Nu blev det glitter överallt.",
+ "Jag övar på att vara osynlig. Ser ni mig? Bra. Då fungerar det.",
+ "Mätaren piper glatt i dag. Jag tror att den gillar er.",
+ "Jag försökte räkna stjärnorna på mätaren, men jag tappade bort mig. Kan ni räkna åt mig?",
+ "Tomten ringde i natt. Han frågade om ni varit snälla. Jag sa: mest! Och lagom busiga.",
+ "Jag åt ett russin i natt. Det var nästan lika stort som mitt huvud.",
+ "Jag har lärt mig ett nytt ord: mys. Det betyder filt, kakor och nissar.",
+ "Psst. Vet ni vad renar äter till frukost? Rengryn! Hihi.",
+ "När det är riktigt tyst kan man höra julmagin. Lyssna. Hörde ni? Det var jag.",
+ "Jag försökte åka på dammsugaren. Den åkte inte. Den bara brummade argt.",
+ "Är det snö ute? Jag gör snöänglar som är så här små.",
+ "Tack för att ni hjälper mig. Utan er skulle jag bara sitta här och äta pepparkakor. Vilket också är trevligt.",
+ "Hur går det med uppdragen? Jag tror att ni är de bästa julmagikerna jag har träffat."
+],
+grumpy:[
+ "Men hallå! Nu knackade ni igen. Jag höll precis på att räkna stjärnor, och nu får jag börja om.",
+ "Vem är det som knackar? Nissar behöver också vila mellan uppdragen, vet ni.",
+ "Jag har en nisseregel: inte fler knack än man har tår. Hur många tår har ni?",
+ "Snälla, lite lugnare på dörren. Mössan ramlade av av allt knackande.",
+ "Ni igen! Ni är väldigt bra på att knacka. Nästan lite för bra.",
+ "Om ni knackar en gång till säger jag ingenting. Oj. Nu sa jag ju något ändå.",
+ "Jag är upptagen med hemliga nissegrejer. Kom tillbaka lite senare."
+],
+sleep:[
+ "Schhh. Nissen sover. Snark. Pepparkaka. Snark.",
+ "Mmm? Är det morgon redan? Nej, det är det inte. God natt.",
+ "Oj, vem väckte mig? Jag drömde att jag åkte pulka på en ren. Nu somnar jag om. Snark.",
+ "Gääsp. Nissar som inte får sova blir väldigt glömska. Vad var det jag skulle säga? Snark.",
+ "Psst, det är natt. Till och med julmagin sover nu. Sov gott, julmagiker."
+]
+};
+
+/* ---------- val av meddelande ---------- */
+function toMin(s){const p=(s||'0:0').split(':').map(Number);return p[0]*60+(p[1]||0);}
+function isNight(){
+  if(!S.nightOn)return false;
+  const d=new Date(),n=d.getHours()*60+d.getMinutes(),a=toMin(S.nightFrom),b=toMin(S.nightTo);
+  return a<b?(n>=a&&n<b):(n>=a||n<b);
+}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function todayDay(){const d=new Date();return d.getMonth()===11&&d.getDate()<=24?d.getDate():0;}
+const CATS=['general','grumpy','sleep'];
+function catOf(m){return m.cat||(m.sleep?'sleep':'general');}
+function todayList(){
+  const day=todayDay();if(!day)return [];
+  return MSGS.filter(m=>m.day===day&&catOf(m)!=='sleep').sort((a,b)=>a.order-b.order);
+}
+function rollDay(){const k=todayKey();if(S.pdKey!==k){S.pdKey=k;S.pdIds=[];S.plays=0;}}
+function rnd(a){if(!a.length)return null;const c=a.length>1?a.filter(x=>x.id!==S.lastId):a;return c[Math.floor(Math.random()*c.length)];}
+function updateToday(){
+  const el=$('#today');if(!el)return;const day=todayDay();rollDay();
+  if(!day){el.textContent='Dagstexterna gäller 1–24 december. I dag spelas bara hälsningar och tjat.';return;}
+  const list=todayList(),done=list.filter(m=>S.pdIds.includes(m.id)).length;
+  el.textContent='I dag är det '+day+' december: '+done+' av '+list.length+' dagstexter spelade, '+S.plays+' väckningar hittills i dag.';
+}
+function pick(force){
+  const night=force?false:isNight();
+  if(night)return rnd(MSGS.filter(m=>catOf(m)==='sleep'));
+  rollDay();
+  const next=todayList().find(m=>!S.pdIds.includes(m.id));
+  const recent=S.lastPlay&&Date.now()-S.lastPlay<4*60*1000;
+  const grumpy=MSGS.filter(m=>catOf(m)==='grumpy'&&!m.day);
+  const chance=!recent?0:(S.plays>=8?0.6:S.plays>=4?0.35:0.2);
+  let m=null;
+  if(!force&&grumpy.length&&Math.random()<chance)m=rnd(grumpy);
+  else if(next){m=next;if(!force)S.pdIds.push(m.id);}
+  else{
+    const g=MSGS.filter(x=>catOf(x)==='general'&&!x.day);
+    if(g.length)m=S.mode==='seq'?g.sort((a,b)=>a.order-b.order)[(S.seq++)%g.length]:rnd(g);
+    else m=rnd(todayList().length?todayList():MSGS.filter(x=>catOf(x)!=='sleep'));
+  }
+  if(!m)return null;
+  if(!force){S.plays++;S.lastPlay=Date.now();}
+  S.lastId=m.id;save();updateToday();return m;
+}
+
+/* ---------- väckning ---------- */
+let busy=false,lastEnd=0,armed=false;
+async function trigger(src,force){
+  if(busy)return;
+  if(!force&&Date.now()-lastEnd<S.cooldown*1000)return;
+  const m=pick(force);
+  if(!m){if(!MSGS.length&&force)note('Lägg till minst ett meddelande först.');return;}
+  busy=true;fx(true);if(armed)hook(src);
+  try{if(S.chime)await chime();await playMsg(m);}
+  catch(e){note('Kunde inte spela upp "'+(m.name||'')+'": '+e.message);}
+  finally{fx(false);busy=false;lastEnd=Date.now();}
+}
+function hook(src){
+  if(!S.webhook)return;
+  try{fetch(S.webhook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({source:src,time:new Date().toISOString()})}).catch(()=>{});}catch(e){}
+}
+let sparkT=null;
+function fx(on){
+  const st=$('#stage');st.classList.toggle('play',on);clearInterval(sparkT);
+  if(on&&S.visual!=='black'&&!st.hidden){
+    sparkT=setInterval(()=>{for(let i=0;i<3;i++){
+      const s=document.createElement('i');s.className='spark';
+      s.style.left=(40+Math.random()*20)+'%';s.style.top=(50+Math.random()*20)+'%';
+      s.style.setProperty('--dx',(Math.random()*300-150)+'px');s.style.setProperty('--dy',(-Math.random()*300)+'px');
+      st.appendChild(s);setTimeout(()=>s.remove(),1700);
+    }},180);
+  }
+}
+
+/* ---------- knackdetektering ---------- */
+let knocks=[],lastKnock=0,padT=null,knockCnt=0,wakeCnt=0;
+function padLog(txt){
+  const L=$('#padLog');const li=document.createElement('li');
+  li.textContent=new Date().toLocaleTimeString('sv-SE')+' – '+txt;
+  L.insertBefore(li,L.firstChild);while(L.children.length>6)L.removeChild(L.lastChild);
+}
+function padShow(cls,txt,ms){
+  const p=$('#pad');p.classList.remove('hit','wake');void p.offsetWidth;p.classList.add(cls);$('#padTxt').textContent=txt;
+  clearTimeout(padT);padT=setTimeout(()=>{p.classList.remove('hit','wake');$('#padTxt').textContent='Knacka på dörren – eller tryck här';},ms);
+}
+function knock(src,val){
+  const t=Date.now();
+  if(busy||t-lastEnd<1500)return;   // ignorera nissens eget ljud
+  if(t-lastKnock<180)return;        // ett knack = en händelse
+  lastKnock=t;
+  if(!armed){
+    knockCnt++;$('#knockCnt').textContent=knockCnt;
+    padLog('👊 knack ('+src+(val!=null?' '+val:'')+')');
+    padShow('hit',S.dbl?'👊 Knack! …en gång till':'👊 Knack!',S.dbl?1500:700);
+  }
+  if(S.dbl){knocks=knocks.filter(k=>t-k<1500);knocks.push(t);if(knocks.length<2)return;knocks=[];}
+  wakeUp(src);
+}
+function wakeUp(src){
+  if(armed){trigger(src);return;}
+  wakeCnt++;$('#wakeCnt').textContent=wakeCnt;
+  padLog('✨ nissen vaknar ('+src+')');
+  padShow('wake','✨ Nissen vaknar!',2500);
+  if(S.testPlay)trigger(src,true);
+}
+let lastPadTap=0;
+$('#pad').addEventListener('pointerdown',e=>{
+  e.preventDefault();unlock();
+  if(S.mic&&!micOn)startMic();
+  const t=Date.now();
+  if(!S.tapDouble){padLog('👆 tryck');wakeUp('tryck');return;}
+  if(t-lastPadTap<600){lastPadTap=0;padLog('👆👆 dubbeltryck');wakeUp('dubbeltryck');}
+  else{lastPadTap=t;padLog('👆 tryck');padShow('hit','👆 …en gång till',700);}
+});
+$('#micStart').onclick=async()=>{unlock();if(await startMic()){$('#micStart').textContent='🎤 Mikrofonen är på';if(!S.mic)note('Mikrofonen lyssnar, men bocka i ”Knacka – lyssna med mikrofonen” för att den ska räknas som knack.');}};
+$('#padReset').onclick=()=>{knockCnt=wakeCnt=0;$('#knockCnt').textContent='0';$('#wakeCnt').textContent='0';$('#padLog').innerHTML='';};
+let motionOn=false,mPeak=0,base=null;
+function onMotion(e){
+  let v=null;const a=e.acceleration;
+  if(a&&a.x!=null){v=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);}
+  else{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
+    const mag=Math.sqrt(g.x*g.x+g.y*g.y+g.z*g.z);if(base==null)base=mag;base=base*0.9+mag*0.1;v=Math.abs(mag-base);}
+  if(v>mPeak)mPeak=v;
+  if(S.motion&&v>S.motionThr)knock('rörelse',v.toFixed(1));
+}
+function startMotion(){
+  if(motionOn)return;
+  if(typeof DeviceMotionEvent==='undefined'){note('Rörelsesensorn finns inte i den här webbläsaren.');return;}
+  const go=()=>{window.addEventListener('devicemotion',onMotion);motionOn=true;
+    setTimeout(()=>{if(mPeak===0&&base==null)note('Inga rörelsedata kommer in – webbläsaren blockerar troligen sensorn (kräver ofta https).');},3000);};
+  if(typeof DeviceMotionEvent.requestPermission==='function'){DeviceMotionEvent.requestPermission().then(r=>{if(r==='granted')go();}).catch(()=>{});}
+  else go();
+}
+let micOn=false,micPeak=0;
+async function startMic(){
+  if(micOn)return true;
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    unlock();
+    const src=ctx.createMediaStreamSource(st),an=ctx.createAnalyser(),mute=ctx.createGain();
+    an.fftSize=1024;mute.gain.value=0;src.connect(an);an.connect(mute);mute.connect(ctx.destination);
+    const buf=new Float32Array(an.fftSize);micOn=true;
+    setInterval(()=>{an.getFloatTimeDomainData(buf);let p=0;for(let i=0;i<buf.length;i++){const x=Math.abs(buf[i]);if(x>p)p=x;}
+      if(p>micPeak)micPeak=p;if(S.mic&&p>S.micThr)knock('ljud',p.toFixed(2));},30);
+    return true;
+  }catch(e){note('Mikrofonen gick inte att starta: '+(e.message||e.name)+' (kräver https).');return false;}
+}
+setInterval(()=>{
+  $('#mMeter').style.width=Math.min(100,mPeak/6*100)+'%';
+  $('#micMeter').style.width=Math.min(100,micPeak*100)+'%';
+  $('#mVal').textContent=motionOn?mPeak.toFixed(1):'av';
+  $('#micVal').textContent=micOn?micPeak.toFixed(2):'av';
+  $('#mThrTxt').textContent=Number(S.motionThr).toFixed(1);
+  $('#micThrTxt').textContent=Number(S.micThr).toFixed(2);
+  mPeak*=0.8;micPeak*=0.8;
+},100);
+
+/* ---------- inspelning ---------- */
+let rec=null,recChunks=[],recStream=null;
+$('#recBtn').onclick=async()=>{
+  const b=$('#recBtn');
+  if(rec&&rec.state==='recording'){rec.stop();return;}
+  if(typeof MediaRecorder==='undefined'){note('Inspelning stöds inte här – spela in med röstmemo-appen och välj "Ljudfil".');return;}
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(e){note('Kan inte spela in ('+(e.message||e.name)+'). Spela in med telefonens röstmemo-app och välj "Ljudfil".');return;}
+  recChunks=[];rec=new MediaRecorder(recStream);
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data);};
+  rec.onstop=()=>{
+    recStream.getTracks().forEach(t=>t.stop());b.classList.remove('on');b.textContent='🎙 Spela in';
+    const blob=new Blob(recChunks,{type:rec.mimeType||'audio/webm'});
+    addMsg({kind:'audio',blob,name:'Inspelning '+(MSGS.filter(m=>m.kind==='audio').length+1),sleep:false});
+  };
+  rec.start();b.classList.add('on');b.textContent='⏹ Stoppa';
+};
+$('#fileBtn').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{Array.from(e.target.files).forEach(f=>addMsg({kind:'audio',blob:f,name:f.name.replace(/\.[^.]+$/,''),sleep:false}));e.target.value='';};
+$('#addText').onclick=()=>{const t=$('#txt').value.trim();if(!t)return;addMsg({kind:'text',text:t,name:t,sleep:false});$('#txt').value='';};
+$('#test').onclick=()=>{unlock();trigger('test',true);};
+$('#loadNimbus').onclick=async()=>{
+  const have=new Set(MSGS.filter(m=>m.kind==='text').map(m=>m.text));
+  const items=[];let o=1;
+  NIMBUS.days.forEach((arr,i)=>arr.forEach(t=>items.push({text:t,day:i+1,cat:'general',order:o++})));
+  NIMBUS.general.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
+  NIMBUS.grumpy.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));
+  NIMBUS.sleep.forEach(t=>items.push({text:t,day:0,cat:'sleep',order:o++}));
+  let n=0;
+  for(const it of items){if(have.has(it.text))continue;
+    await addMsg({kind:'text',text:it.text,name:it.text,day:it.day,cat:it.cat,sleep:it.cat==='sleep',order:it.order,bulk:true});n++;}
+  render();note(n?n+' Nimbus-texter inlagda.':'Nimbus-texterna fanns redan.');
+};
+$('#resetToday').onclick=()=>{S.pdKey='';rollDay();save();updateToday();};
+$('#flt').value=S.flt;$('#flt').onchange=()=>{S.flt=$('#flt').value;save();render();};
+
+/* ---------- koppla inställningar ---------- */
+function fmt(k,v){
+  if(k==='rate')return v<=1.02?'vanlig röst':'×'+Number(v).toFixed(2);
+  if(k==='cooldown')return v+' s';
+  if(k==='motionThr')return Number(v).toFixed(1);
+  if(k==='micThr')return Number(v).toFixed(2);
+  return v;
+}
+function onSet(k){
+  if(k==='motion'&&S.motion)startMotion();
+  if(k==='mic'&&S.mic){unlock();startMic();}
+}
+function bind(id,type){
+  const el=$('#'+id);
+  if(type==='chk'){el.checked=!!S[id];el.onchange=()=>{S[id]=el.checked;save();onSet(id);};return;}
+  el.value=S[id];const out=$('#'+id+'V');
+  const upd=()=>{S[id]=type==='num'?parseFloat(el.value):el.value;if(out)out.textContent=fmt(id,S[id]);save();onSet(id);};
+  el.oninput=upd;el.onchange=upd;if(out)out.textContent=fmt(id,S[id]);
+}
+['testPlay','chime','tap','tapDouble','motion','mic','dbl','nightOn'].forEach(id=>bind(id,'chk'));
+['rate','motionThr','micThr','cooldown'].forEach(id=>bind(id,'num'));
+['mode','nightFrom','nightTo','visual','webhook'].forEach(id=>bind(id,'str'));
+
+/* ---------- nisseläge ---------- */
+let wl=null;
+async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&armed)wake();});
+$('#go').onclick=async()=>{
+  if(!MSGS.length){note('Lägg till minst ett meddelande först.');return;}
+  unlock();
+  try{const el=document.documentElement;const fs=el.requestFullscreen||el.webkitRequestFullscreen;if(fs)fs.call(el);}catch(e){}
+  wake();
+  const st=$('#stage');st.hidden=false;$('#setup').hidden=true;st.classList.toggle('black',S.visual==='black');st.classList.toggle('star',S.visual==='star');
+  $('#hint').style.opacity=1;setTimeout(()=>$('#hint').style.opacity=0,4000);
+  if(S.motion)startMotion();
+  if(S.mic)await startMic();
+  for(const m of MSGS)if(m.kind==='audio'){try{await getBuf(m);}catch(e){note('Kunde inte läsa ljudfilen "'+m.name+'".');}}
+  armed=true;
+};
+let lastTap=0;
+$('#stage').addEventListener('pointerdown',e=>{
+  if(e.target.id==='exit')return;
+  e.preventDefault();unlock();
+  if(!S.tap||!armed)return;
+  const t=Date.now();
+  if(!S.tapDouble){trigger('tryck');return;}
+  if(t-lastTap<600){lastTap=0;trigger('dubbeltryck');}else lastTap=t;
+});
+let exitT=null;const ex=$('#exit');
+ex.addEventListener('pointerdown',e=>{e.stopPropagation();clearTimeout(exitT);exitT=setTimeout(stopStage,2500);});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>ex.addEventListener(ev,()=>clearTimeout(exitT)));
+function stopStage(){
+  armed=false;$('#stage').hidden=true;$('#setup').hidden=false;
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(e){}
+  try{if(wl){wl.release();wl=null;}}catch(e){}
+}
+
+/* ---------- start ---------- */
+if(!window.isSecureContext)note('Chrome räknar inte den här adressen som säker – inspelning, knackdetektering och ”håll skärmen vaken” blockeras. Öppna chrome://flags, sök ”Insecure origins treated as secure”, lägg in '+location.origin+' , välj Enabled och starta om Chrome.');
+if(window.speechSynthesis){
+  const chk=()=>{const v=speechSynthesis.getVoices();if(v.length&&!svVoice()&&!chk.done){chk.done=true;note('Ingen svensk röst för talsyntes hittades. Den installeras i telefonens Inställningar (inte i Chrome): sök på ”Text-till-tal”, välj Googles motor, tryck på kugghjulet → Installera röstdata → Svenska. Eller spela in med 🎙 på varje rad.');}};
+  speechSynthesis.onvoiceschanged=chk;setTimeout(chk,1500);
+}
+if(S.motion)startMotion();
+load();
+})();
+</script>
+</body>
+</html>
