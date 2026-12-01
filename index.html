@@ -92,6 +92,7 @@ button:disabled{opacity:.4}
       <option value="general">Allmänna hälsningar</option>
       <option value="grumpy">Tjat – ”ni stör!”</option>
       <option value="sleep">Natt – nissen sover</option>
+      <option value="morning">Morgon – vaknar och tänder lamporna</option>
     </select>
     <div id="list" style="margin-top:8px"></div>
     <div class="row" style="margin-top:10px">
@@ -112,6 +113,9 @@ button:disabled{opacity:.4}
     <button id="loadDays" class="primary">⭐ Dagstexter – 3 per dag, 1–24 dec (72 st)</button>
     <div style="height:8px"></div>
     <button id="loadRest">Hälsningar, tjat och natt (27 st)</button>
+    <div style="height:8px"></div>
+    <button id="loadMore" class="primary">🌅 Morgonhälsningar + fler hälsningar och tjat (26 st)</button>
+    <p class="mut">Importen lägger bara till nya rader. Dina inspelningar och ändringar rörs aldrig.</p>
   </details>
 
   <details class="card" data-k="voice">
@@ -177,9 +181,11 @@ button:disabled{opacity:.4}
       <option value="star">Glödande stjärna att trycka på (telefonen syns)</option>
       <option value="black">Helt svart (telefonen är gömd)</option>
     </select>
-    <label for="webhook">Home Assistant-webhook (valfritt) – anropas vid varje väckning</label>
+    <label for="webhook">Home Assistant-webhook (valfritt)</label>
     <input id="webhook" type="text" placeholder="/api/webhook/nisse-k7Qx93mPz2">
-    <p class="mut">Ligger sidan i Home Assistant (/local/) räcker sökvägen ovan. Anropas inte under nattläget.</p>
+    <label for="lightDelay">Tänd lamporna – <span id="lightDelayV"></span> efter att morgonhälsningen är slut</label>
+    <input id="lightDelay" type="range" min="0" max="10" step="0.5">
+    <p class="mut">Finns morgonhälsningar anropas webhooken bara en gång per dag: efter första väckningens morgonhälsning. Finns inga anropas den vid varje väckning. Aldrig under nattläget. Ligger sidan i Home Assistant (/local/) räcker sökvägen ovan.</p>
   </details>
 
   <div class="row" style="margin-top:12px">
@@ -213,7 +219,7 @@ const $=s=>document.querySelector(s);
 /* ---------- inställningar ---------- */
 const DEF={rate:1.3,chime:true,tap:true,tapDouble:true,testPlay:false,motion:false,mic:false,dbl:true,motionThr:1.5,micThr:0.35,cooldown:8,
   mode:'random',nightOn:true,nightFrom:'19:30',nightTo:'06:30',visual:'glow',webhook:'',seq:0,lastId:null,
-  pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all',open:{}};
+  pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all',open:{},mKey:'',lightDelay:1.5};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('nisse-s')||'{}'));}catch(e){}
 function save(){try{localStorage.setItem('nisse-s',JSON.stringify(S));}catch(e){}}
@@ -272,7 +278,7 @@ function render(){
     sel.innerHTML='<option value="0">–</option>'+Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' dec</option>').join('');
     sel.value=String(m.day||0);sel.onchange=()=>{m.day=parseInt(sel.value,10)||0;updMsg(m);};
     const cat=document.createElement('select');cat.style.width='auto';cat.style.padding='6px';
-    cat.innerHTML='<option value="general">Hälsning</option><option value="grumpy">Tjat</option><option value="sleep">Natt</option>';
+    cat.innerHTML='<option value="general">Hälsning</option><option value="grumpy">Tjat</option><option value="sleep">Natt</option><option value="morning">Morgon</option>';
     cat.value=catOf(m);cat.onchange=()=>{m.cat=cat.value;m.sleep=cat.value==='sleep';updMsg(m);};
     d.append(n,sel,cat,
       mkBtn('▶',()=>{unlock();playMsg(m);},'Lyssna'),
@@ -289,7 +295,7 @@ function currentShown(){
 
 /* ---------- inspelning per rad ---------- */
 let recList=[],recIdx=0,ovRec=null,ovStream=null,ovChunks=[];
-const CATNAME={general:'Hälsning',grumpy:'Tjat',sleep:'Natt'};
+const CATNAME={general:'Hälsning',grumpy:'Tjat',sleep:'Natt',morning:'Morgon'};
 function openRec(m){
   recList=currentShown();recIdx=Math.max(0,recList.findIndex(x=>x.id===m.id));
   $('#recOv').hidden=false;showRec();
@@ -505,6 +511,38 @@ sleep:[
  "Oj, vem väckte mig? Jag drömde att jag åkte pulka på en ren. Nu somnar jag om. Snark.",
  "Gääsp. Nissar som inte får sova blir väldigt glömska. Vad var det jag skulle säga? Snark.",
  "Psst, det är natt. Till och med julmagin sover nu. Sov gott, julmagiker."
+],
+morning:[
+ "Gääääsp! Är det morgon redan? Oj, vad mörkt det är här. Innan ni knackar igen måste ni båda vara redo för dagens uppdrag. Okej. Nu tänder jag lamporna. Ett, två, tre!",
+ "Mmm, vem knackar så tidigt? Jag sov så gott i en vante. Väck den andra julmagikern också, för dagens uppdrag kräver två. Var var lampknappen nu? Här! Ljus, kom fram!",
+ "God morgon, julmagiker! Jag har sovit i en tekopp hela natten. Knacka inte igen förrän ni båda står här och är redo. Det är så mörkt att jag inte ser min egen mössa. Lampor, tänds!",
+ "Gäsp! Jag drömde att jag var en pepparkaka. Nästan läskigt. Nu får mörkret gå och lägga sig. Hämta varandra och pappa innan nästa knack. Nissemagi, ljus på!",
+ "Oj, oj, oj, jag har försovit mig! Nisseregel nummer ett: båda julmagikerna ska vara redo innan nästa knack. Nisseregel nummer två: på med lamporna! Ett, två, tre, julmagi!",
+ "Vem har släckt hela huset? Ah, det var visst natten. Nu blir det dag! Ställ er bredvid varandra och ta fram dagens brev innan ni knackar igen. Men först: lampor, vakna!"
+],
+general2:[
+ "Jag räknade till hundra i natt. Sen räknade jag baklänges. Sen somnade jag på sju.",
+ "Visste ni att nissar kan prata med möss? Musen sa hej. Eller pip. Det är samma sak.",
+ "Jag har stickat en halsduk till en spindel. Den hade åtta ben men bara en hals. Lagom.",
+ "Psst! Jag har gömt en pepparkaka åt mig själv. Men jag har glömt var. Säg till om ni hittar den.",
+ "Tomtens favoritlåt är Bjällerklang. Den har fastnat i min mössa. Klang, klang.",
+ "I natt såg jag ett stjärnfall. Jag önskade mig mer julmagi. Och en mössa till.",
+ "Jag försökte åka skidor på en sked. Det gick väldigt fort. Sen gick det inte alls.",
+ "Vet ni varför tomten alltid är så glad? Han har ho-ho-humor! Hihi.",
+ "Snön knarrar, glöggen doftar och nissen är vaken. Det är nästan jul!",
+ "Jag har tränat på att bli jättestor. Nu är jag lika stor som en tumme. Imponerande, va?",
+ "Mätaren sa nyss pling. Det betyder att någon har varit snäll. Jag tror att jag vet vem.",
+ "Om man blåser försiktigt på ett pepparkakshus luktar det jul en hel vecka. Det har jag hittat på. Men det kan vara sant."
+],
+grumpy2:[
+ "Knack, knack, knack! Det låter som en hackspett här inne. Jag är en nisse, inte ett träd.",
+ "Jag håller på att putsa stjärnor. När ni knackar tappar jag dem. Kling, klang. Där for en.",
+ "Visste ni att nissar också har öron? Mina öron säger: nu räcker det en liten stund.",
+ "Om ni knackar en gång till måste jag nysa glitter på er. Atjoo! Oj. För sent.",
+ "Jag var mitt i en tupplur. En nissetupplur är två minuter. Ni väckte mig efter en.",
+ "Mössan snurrade runt av allt knackande. Nu sitter den bak och fram.",
+ "Tomten säger att barn som kan vänta lite får extra mycket julmagi. Jag säger bara det.",
+ "Schhh. Jag lyssnar efter renar på taket. Med allt knackande hör jag bara knack."
 ]
 };
 
@@ -517,11 +555,12 @@ function isNight(){
 }
 function todayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function todayDay(){const d=new Date();return d.getMonth()===11&&d.getDate()<=24?d.getDate():0;}
-const CATS=['general','grumpy','sleep'];
+const CATS=['morning','general','grumpy','sleep'];
 function catOf(m){return m.cat||(m.sleep?'sleep':'general');}
+function hasMorning(){return MSGS.some(m=>catOf(m)==='morning');}
 function todayList(){
   const day=todayDay();if(!day)return [];
-  return MSGS.filter(m=>m.day===day&&catOf(m)!=='sleep').sort((a,b)=>a.order-b.order);
+  return MSGS.filter(m=>m.day===day&&catOf(m)!=='sleep'&&catOf(m)!=='morning').sort((a,b)=>a.order-b.order);
 }
 function rollDay(){const k=todayKey();if(S.pdKey!==k){S.pdKey=k;S.pdIds=[];S.plays=0;}}
 function rnd(a){if(!a.length)return null;const c=a.length>1?a.filter(x=>x.id!==S.lastId):a;return c[Math.floor(Math.random()*c.length)];}
@@ -529,12 +568,17 @@ function updateToday(){
   const el=$('#today');if(!el)return;const day=todayDay();rollDay();
   if(!day){el.textContent='Dagstexterna gäller 1–24 december. I dag spelas bara hälsningar och tjat.';return;}
   const list=todayList(),done=list.filter(m=>S.pdIds.includes(m.id)).length;
-  el.textContent='I dag är det '+day+' december: '+done+' av '+list.length+' dagstexter spelade, '+S.plays+' väckningar hittills i dag.';
+  const morn=hasMorning()?(S.mKey===todayKey()?' Morgonhälsningen är spelad.':' Morgonhälsningen väntar.'):'';
+  el.textContent='I dag är det '+day+' december: '+done+' av '+list.length+' dagstexter spelade, '+S.plays+' väckningar hittills i dag.'+morn;
 }
 function pick(force){
   const night=force?false:isNight();
   if(night)return rnd(MSGS.filter(m=>catOf(m)==='sleep'));
   rollDay();
+  if(!force&&S.mKey!==todayKey()&&hasMorning()){
+    const mm=rnd(MSGS.filter(x=>catOf(x)==='morning'));
+    S.mKey=todayKey();S.plays++;S.lastPlay=0;S.lastId=mm.id;save();updateToday();return mm;
+  }
   const next=todayList().find(m=>!S.pdIds.includes(m.id));
   const recent=S.lastPlay&&Date.now()-S.lastPlay<4*60*1000;
   const grumpy=MSGS.filter(m=>catOf(m)==='grumpy'&&!m.day);
@@ -559,8 +603,12 @@ async function trigger(src,force){
   if(!force&&Date.now()-lastEnd<S.cooldown*1000)return;
   const m=pick(force);
   if(!m){if(!MSGS.length&&force)note('Lägg till minst ett meddelande först.');return;}
-  busy=true;fx(true);if(armed)hook(src);
-  try{if(S.chime)await chime();await playMsg(m);}
+  const morning=catOf(m)==='morning';
+  busy=true;fx(true);if(armed&&!morning&&!hasMorning())hook(src);
+  try{
+    if(S.chime)await chime();await playMsg(m);
+    if(morning&&armed){await new Promise(r=>setTimeout(r,S.lightDelay*1000));hook('morgon');}
+  }
   catch(e){note('Kunde inte spela upp "'+(m.name||'')+'": '+e.message);}
   finally{fx(false);busy=false;lastEnd=Date.now();}
 }
@@ -690,6 +738,10 @@ async function loadPack(which){
   const have=new Set(MSGS.filter(m=>m.text).map(m=>m.text));
   const items=[];
   if(which==='days')NIMBUS.days.forEach((arr,i)=>arr.forEach((t,j)=>items.push({text:t,day:i+1,cat:'general',order:(i+1)*10+j})));
+  else if(which==='more'){let o=2000;
+    NIMBUS.morning.forEach(t=>items.push({text:t,day:0,cat:'morning',order:o++}));
+    NIMBUS.general2.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
+    NIMBUS.grumpy2.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));}
   else{let o=1000;
     NIMBUS.general.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
     NIMBUS.grumpy.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));
@@ -701,7 +753,8 @@ async function loadPack(which){
 }
 $('#loadDays').onclick=()=>loadPack('days');
 $('#loadRest').onclick=()=>loadPack('rest');
-document.querySelectorAll('.resetBtn').forEach(b=>b.onclick=()=>{S.pdKey='';rollDay();save();updateToday();note('Dagens texter börjar om från första vid nästa väckning.');});
+$('#loadMore').onclick=()=>loadPack('more');
+document.querySelectorAll('.resetBtn').forEach(b=>b.onclick=()=>{S.pdKey='';S.mKey='';rollDay();save();updateToday();note('Dagen börjar om: morgonhälsningen och sedan dagens texter från första vid nästa väckning.');});
 $('#flt').value=S.flt;$('#flt').onchange=()=>{S.flt=$('#flt').value;save();render();};
 
 document.querySelectorAll('details[data-k]').forEach(d=>{
@@ -718,6 +771,7 @@ $('#showUnrec').onclick=()=>{
 function fmt(k,v){
   if(k==='rate')return v<=1.02?'vanlig röst':'×'+Number(v).toFixed(2);
   if(k==='cooldown')return v+' s';
+  if(k==='lightDelay')return String(v).replace('.',',')+' s';
   if(k==='motionThr')return Number(v).toFixed(1);
   if(k==='micThr')return Number(v).toFixed(2);
   return v;
@@ -734,7 +788,7 @@ function bind(id,type){
   el.oninput=upd;el.onchange=upd;if(out)out.textContent=fmt(id,S[id]);
 }
 ['testPlay','chime','tap','tapDouble','motion','mic','dbl','nightOn'].forEach(id=>bind(id,'chk'));
-['rate','motionThr','micThr','cooldown'].forEach(id=>bind(id,'num'));
+['rate','motionThr','micThr','cooldown','lightDelay'].forEach(id=>bind(id,'num'));
 ['mode','nightFrom','nightTo','visual','webhook'].forEach(id=>bind(id,'str'));
 
 /* ---------- nisseläge ---------- */

@@ -12,7 +12,8 @@ Allt finns i en enda fil, `index.html`. Sidan har inga beroenden och ingen serve
 - **Testyta:** du kalibrerar knackandet med mätare, värden och en logg, utan att gå in i nisseläget.
 - **Tomteröst:** inspelningar och talsyntes spelas upp ljusare, med inställbar uppspelningshastighet. Före varje meddelande hörs ett klockspel som sidan skapar själv.
 - **Julkalender:** varje dag spelas först dagens texter i ordning och sedan slumpade hälsningar. Knackar barnen ofta klagar nissen ibland.
-- **Nimbus-paket:** 72 dagstexter (3 per dag, 1–24 december), 15 hälsningar, 7 tjat-texter och 5 natt-texter. De följer kalendern ”Nimbus och de 24 bitarna julmagi”.
+- **Morgonhälsning:** första väckningen för dagen ger en morgontext där nissen tänder lamporna. Webhooken anropas en inställbar tid efter att texten är slut.
+- **Nimbus-paket:** 72 dagstexter (3 per dag, 1–24 december), 27 hälsningar, 15 tjat-texter, 5 natt-texter och 6 morgonhälsningar. De följer kalendern ”Nimbus och de 24 bitarna julmagi”.
 - **Inspelning per rad:** texten visas i stort format medan du läser in den, och du stegar till nästa rad.
 - **Nattläge:** under en vald tid spelas bara natt-texter.
 - **Nisseläge:** helskärm, svart skärm med glöd eller en glödande stjärna att trycka på, och skärmen hålls vaken.
