@@ -17,6 +17,7 @@ Allt finns i en enda fil, `index.html`. Sidan har inga beroenden och ingen serve
 - **Statistik:** väckningar per dag uppdelat på morgon, dagtext, hälsning, tjat och natt.
 - **Nimbus-paket:** 72 dagstexter (3 per dag, 1–24 december), 27 hälsningar, 9 sånghälsningar, 15 tjat-texter, 5 natt-texter och 6 morgonhälsningar. De följer kalendern ”Nimbus och de 24 bitarna julmagi”.
 - **Inspelning per rad:** texten visas i stort format medan du läser in den, och du stegar till nästa rad.
+- **Kvällsläge:** från 18.00 till nattläget spelas kvällstexter om middag, tänder och pyjamas i stället för dagens texter.
 - **Nattläge:** under en vald tid spelas bara natt-texter.
 - **Nisseläge:** helskärm, svart skärm med glöd eller en glödande stjärna att trycka på, och skärmen hålls vaken.
 - **Home Assistant:** valfri webhook som anropas vid varje väckning i nisseläget, till exempel för att tända lampor på morgonen.
