@@ -1,5 +1,7 @@
 # Nissedörren 🎄
 
+**Prova sidan:** https://lilja85.github.io/nissedorren/
+
 En fristående webbsida som gör en gammal Android-mobil till en magisk nissedörr. Barnen knackar på dörren eller dubbeltrycker på skärmen. Då hörs ett klockspel och nissen Nimbus svarar med ljus tomteröst.
 
 Allt finns i en enda fil, `index.html`. Sidan har inga beroenden och ingen server. Meddelanden och inspelningar sparas i webbläsarens IndexedDB på mobilen.

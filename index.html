@@ -28,6 +28,12 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--txt);font-size:1r
 label.chk input{width:22px;height:22px;flex:none}
 input[type=range]{width:100%}
 [hidden]{display:none!important}
+details.card>summary{cursor:pointer;list-style:none;font-weight:600;color:var(--gold);font-size:1.05rem;min-height:40px;display:flex;align-items:center;gap:10px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"▸";color:var(--mut);transition:transform .2s}
+details.card[open]>summary::before{transform:rotate(90deg)}
+details.card[open]>summary{margin-bottom:8px}
+.cnt{color:var(--mut);font-weight:400;font-size:.9rem}
 #recOv{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .ovTop{display:flex;gap:10px;justify-content:space-between;align-items:center;color:var(--mut)}
 #ovText{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(1.5rem,6.5vw,2.6rem);line-height:1.3;overflow:auto;padding:8px}
@@ -64,14 +70,23 @@ button:disabled{opacity:.4}
 <body>
 <div id="setup">
   <h1>🎄 Nissedörren</h1>
-  <p class="sub">Barnen knackar eller trycker – nissen svarar. Ställ in här och tryck sedan <b>Starta nisseläge</b>.</p>
   <div id="warn"></div>
 
   <div class="card">
-    <h2>1. Nissens meddelanden</h2>
+    <div class="row">
+      <button class="goBtn primary big" style="flex:2 1 auto">✨ Starta nisseläge</button>
+      <button class="resetBtn" style="flex:1 1 auto">↺ Börja om dagens texter</button>
+    </div>
+    <p id="today" class="mut"></p>
+    <p id="unrec" class="mut" hidden><span id="unrecTxt"></span> <button id="showUnrec">Visa dem</button></p>
+  </div>
+
+  <details class="card" data-k="msgs">
+    <summary>Nissens meddelanden <span id="msgCount" class="cnt"></span></summary>
     <label for="flt">Visa</label>
     <select id="flt">
       <option value="all">Alla</option>
+      <option value="unrec">Ej inspelade (talsyntes)</option>
       <option value="today">Dagens (datum)</option>
       <option value="days">Alla dagstexter (1–24 dec)</option>
       <option value="general">Allmänna hälsningar</option>
@@ -80,7 +95,7 @@ button:disabled{opacity:.4}
     </select>
     <div id="list" style="margin-top:8px"></div>
     <div class="row" style="margin-top:10px">
-      <button id="recBtn" class="rec">🎙 Spela in</button>
+      <button id="recBtn" class="rec">🎙 Spela in nytt</button>
       <button id="fileBtn">📁 Ljudfil</button>
     </div>
     <input id="file" type="file" accept="audio/*" multiple hidden>
@@ -88,28 +103,28 @@ button:disabled{opacity:.4}
     <textarea id="txt" rows="2" placeholder="Hej hej! Tack för gröten igår, den var jättegod!"></textarea>
     <div class="row" style="margin-top:8px"><button id="addText">Lägg till text</button></div>
     <div class="row" style="margin-top:8px"><button id="clearAll">🗑 Rensa alla meddelanden</button></div>
-    <p class="mut">Datum = texten hör till den dagen. Typ: <b>Hälsning</b> (slumpas när dagens texter är slut), <b>Tjat</b> (nissen klagar när barnen knackar ofta), <b>Natt</b> (bara under nattläget).</p>
-  </div>
+    <p class="mut">Datum = texten hör till den dagen. Typ: <b>Hälsning</b> (slumpas när dagens texter är slut), <b>Tjat</b> (nissen klagar när barnen knackar ofta), <b>Natt</b> (bara under nattläget). 🎙 på en rad = spela in den med din röst.</p>
+  </details>
 
-  <div class="card">
-    <h2>Julkalender – Nimbus</h2>
-    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt (inom 4 minuter) klagar nissen ibland – oftare ju fler gånger det knackats under dagen.</p>
-    <button id="loadNimbus" class="primary">⭐ Ladda in Nimbus-texterna (72 dagstexter + hälsningar, tjat och natt)</button>
-    <p id="today" class="mut"></p>
-    <button id="resetToday">Börja om dagens texter</button>
-  </div>
+  <details class="card" data-k="import">
+    <summary>Ladda in Nimbus-texterna</summary>
+    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt (inom 4 minuter) klagar nissen ibland – oftare ju fler gånger det knackats under dagen. Texter som redan finns läggs inte in igen.</p>
+    <button id="loadDays" class="primary">⭐ Dagstexter – 3 per dag, 1–24 dec (72 st)</button>
+    <div style="height:8px"></div>
+    <button id="loadRest">Hälsningar, tjat och natt (27 st)</button>
+  </details>
 
-  <div class="card">
-    <h2>2. Tomteröst</h2>
+  <details class="card" data-k="voice">
+    <summary>Tomteröst</summary>
     <label for="rate">Ljusare röst (inspelningar och text) – <span id="rateV"></span></label>
     <input id="rate" type="range" min="1" max="1.8" step="0.05">
     <label class="chk"><input id="chime" type="checkbox"> Magiskt klockspel före meddelandet</label>
     <button id="test" class="primary">▶ Testa nu</button>
     <p class="mut">Tips: prata långsamt och lite viskande när du spelar in. Runt ×1,3–1,4 blir det en liten nisse.</p>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2>3. Hur väcker man nissen?</h2>
+  <details class="card" data-k="wake">
+    <summary>Hur väcker man nissen?</summary>
     <label class="chk"><input id="tap" type="checkbox"> Tryck på skärmen</label>
     <label class="chk"><input id="tapDouble" type="checkbox"> …kräv dubbeltryck (knack-knack på skärmen)</label>
     <label class="chk"><input id="motion" type="checkbox"> Knacka nära telefonen (rörelsesensor)</label>
@@ -123,10 +138,10 @@ button:disabled{opacity:.4}
     <label class="chk"><input id="dbl" type="checkbox"> Kräv två knack (knack-knack) – färre falsklarm</label>
     <label for="cooldown">Paus efter ett meddelande – <span id="cooldownV"></span></label>
     <input id="cooldown" type="range" min="2" max="120" step="1">
-  </div>
+  </details>
 
-  <div class="card">
-    <h2>Testyta – prova knackandet</h2>
+  <details class="card" data-k="pad">
+    <summary>Testyta – prova knackandet</summary>
     <div id="pad"><span id="padTxt">Knacka på dörren – eller tryck här</span></div>
     <div class="vals">
       <div>Rörelse nu <b id="mVal">–</b><br><span class="mut">gräns <span id="mThrTxt"></span></span></div>
@@ -137,11 +152,11 @@ button:disabled{opacity:.4}
     <div class="row"><button id="micStart">🎤 Starta mikrofonen</button><button id="padReset">Nollställ</button></div>
     <ol id="padLog" class="mut"></ol>
     <p class="mut">Knacka som barnen kommer att göra, och gå förbi dörren. Rätt gräns ger en väckning för knack-knack men ingen när du går förbi. Lamporna i Home Assistant tänds bara i nisseläget.</p>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2>4. Ordning och nattläge</h2>
-    <label for="mode">Ordning</label>
+  <details class="card" data-k="night">
+    <summary>Ordning och nattläge</summary>
+    <label for="mode">Ordning för hälsningar</label>
     <select id="mode">
       <option value="random">Slumpa (aldrig samma två gånger i rad)</option>
       <option value="seq">I tur och ordning</option>
@@ -151,11 +166,11 @@ button:disabled{opacity:.4}
       <div><label for="nightFrom">Från</label><input id="nightFrom" type="time"></div>
       <div><label for="nightTo">Till</label><input id="nightTo" type="time"></div>
     </div>
-    <p class="mut">Under nattläget spelas bara 🌙-meddelanden. Finns inga är nissen helt tyst.</p>
-  </div>
+    <p class="mut">Under nattläget spelas bara natt-texter. Finns inga är nissen helt tyst.</p>
+  </details>
 
-  <div class="card">
-    <h2>5. Skärm och Home Assistant</h2>
+  <details class="card" data-k="screen">
+    <summary>Skärm och Home Assistant</summary>
     <label for="visual">I nisseläge</label>
     <select id="visual">
       <option value="glow">Svart, men glöder och gnistrar när nissen pratar</option>
@@ -165,9 +180,12 @@ button:disabled{opacity:.4}
     <label for="webhook">Home Assistant-webhook (valfritt) – anropas vid varje väckning</label>
     <input id="webhook" type="text" placeholder="/api/webhook/nisse-k7Qx93mPz2">
     <p class="mut">Ligger sidan i Home Assistant (/local/) räcker sökvägen ovan. Anropas inte under nattläget.</p>
-  </div>
+  </details>
 
-  <button id="go" class="primary big">✨ Starta nisseläge</button>
+  <div class="row" style="margin-top:12px">
+    <button class="goBtn primary big" style="flex:2 1 auto">✨ Starta nisseläge</button>
+    <button class="resetBtn" style="flex:1 1 auto">↺ Börja om dagens texter</button>
+  </div>
   <p class="mut" style="text-align:center">Avsluta nisseläget: håll fingret i övre vänstra hörnet i 3 sekunder.<br>Ha telefonen på laddning och slå gärna på ”Förbli vaken” under Utvecklaralternativ.</p>
 </div>
 
@@ -195,7 +213,7 @@ const $=s=>document.querySelector(s);
 /* ---------- inställningar ---------- */
 const DEF={rate:1.3,chime:true,tap:true,tapDouble:true,testPlay:false,motion:false,mic:false,dbl:true,motionThr:1.5,micThr:0.35,cooldown:8,
   mode:'random',nightOn:true,nightFrom:'19:30',nightTo:'06:30',visual:'glow',webhook:'',seq:0,lastId:null,
-  pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all'};
+  pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all',open:{}};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('nisse-s')||'{}'));}catch(e){}
 function save(){try{localStorage.setItem('nisse-s',JSON.stringify(S));}catch(e){}}
@@ -234,6 +252,10 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 function mkBtn(t,f,title){const b=document.createElement('button');b.textContent=t;b.onclick=f;if(title)b.title=title;return b;}
 function render(){
   const L=$('#list');L.innerHTML='';
+  const nTxt=MSGS.filter(m=>m.kind==='text').length;
+  $('#msgCount').textContent='('+MSGS.length+(MSGS.length?', '+(MSGS.length-nTxt)+' inspelade':'')+')';
+  $('#unrec').hidden=!(MSGS.length&&nTxt);
+  $('#unrecTxt').textContent='💬 '+nTxt+' av '+MSGS.length+' texter är inte inspelade med din röst.';
   if(!MSGS.length){updateToday();L.innerHTML='<div class="mut">Inga meddelanden än. Spela in, välj en ljudfil eller skriv en text.</div>';return;}
   updateToday();
   const shown=currentShown();
@@ -261,7 +283,7 @@ function render(){
 }
 function currentShown(){
   const f=S.flt,td=todayDay();
-  return MSGS.filter(m=>f==='all'||(f==='today'?(td&&m.day===td):f==='days'?m.day>0:(!m.day&&catOf(m)===f)))
+  return MSGS.filter(m=>f==='all'||(f==='unrec'?m.kind==='text':f==='today'?(td&&m.day===td):f==='days'?m.day>0:(!m.day&&catOf(m)===f)))
     .sort((a,b)=>((a.day||99)-(b.day||99))||(CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b)))||(a.order-b.order));
 }
 
@@ -664,20 +686,33 @@ $('#fileBtn').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{Array.from(e.target.files).forEach(f=>addMsg({kind:'audio',blob:f,name:f.name.replace(/\.[^.]+$/,''),sleep:false}));e.target.value='';};
 $('#addText').onclick=()=>{const t=$('#txt').value.trim();if(!t)return;addMsg({kind:'text',text:t,name:t,sleep:false});$('#txt').value='';};
 $('#test').onclick=()=>{unlock();trigger('test',true);};
-$('#loadNimbus').onclick=async()=>{
-  const have=new Set(MSGS.filter(m=>m.kind==='text').map(m=>m.text));
-  const items=[];let o=1;
-  NIMBUS.days.forEach((arr,i)=>arr.forEach(t=>items.push({text:t,day:i+1,cat:'general',order:o++})));
-  NIMBUS.general.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
-  NIMBUS.grumpy.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));
-  NIMBUS.sleep.forEach(t=>items.push({text:t,day:0,cat:'sleep',order:o++}));
+async function loadPack(which){
+  const have=new Set(MSGS.filter(m=>m.text).map(m=>m.text));
+  const items=[];
+  if(which==='days')NIMBUS.days.forEach((arr,i)=>arr.forEach((t,j)=>items.push({text:t,day:i+1,cat:'general',order:(i+1)*10+j})));
+  else{let o=1000;
+    NIMBUS.general.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
+    NIMBUS.grumpy.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));
+    NIMBUS.sleep.forEach(t=>items.push({text:t,day:0,cat:'sleep',order:o++}));}
   let n=0;
   for(const it of items){if(have.has(it.text))continue;
     await addMsg({kind:'text',text:it.text,name:it.text,day:it.day,cat:it.cat,sleep:it.cat==='sleep',order:it.order,bulk:true});n++;}
-  render();note(n?n+' Nimbus-texter inlagda.':'Nimbus-texterna fanns redan.');
-};
-$('#resetToday').onclick=()=>{S.pdKey='';rollDay();save();updateToday();};
+  render();note(n?n+' texter inlagda.':'De texterna fanns redan.');
+}
+$('#loadDays').onclick=()=>loadPack('days');
+$('#loadRest').onclick=()=>loadPack('rest');
+document.querySelectorAll('.resetBtn').forEach(b=>b.onclick=()=>{S.pdKey='';rollDay();save();updateToday();note('Dagens texter börjar om från första vid nästa väckning.');});
 $('#flt').value=S.flt;$('#flt').onchange=()=>{S.flt=$('#flt').value;save();render();};
+
+document.querySelectorAll('details[data-k]').forEach(d=>{
+  const k=d.dataset.k;if(S.open&&S.open[k])d.open=true;
+  d.addEventListener('toggle',()=>{S.open=Object.assign({},S.open);S.open[k]=d.open;save();});
+});
+$('#showUnrec').onclick=()=>{
+  S.flt='unrec';$('#flt').value='unrec';save();
+  const d=document.querySelector('details[data-k=msgs]');d.open=true;render();
+  d.scrollIntoView({behavior:'smooth',block:'start'});
+};
 
 /* ---------- koppla inställningar ---------- */
 function fmt(k,v){
@@ -706,7 +741,8 @@ function bind(id,type){
 let wl=null;
 async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&armed)wake();});
-$('#go').onclick=async()=>{
+document.querySelectorAll('.goBtn').forEach(b=>b.onclick=goStage);
+async function goStage(){
   if(!MSGS.length){note('Lägg till minst ett meddelande först.');return;}
   unlock();
   try{const el=document.documentElement;const fs=el.requestFullscreen||el.webkitRequestFullscreen;if(fs)fs.call(el);}catch(e){}
