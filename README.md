@@ -20,6 +20,7 @@ Det här är det minsta du behöver göra för ett bra resultat:
    - Texter du inte hinner spela in läses upp med talsyntes, så du kan göra det i omgångar.
 4. **Välj hur nissen ska väckas** under *Hur väcker man nissen?*. Börja med tryck på skärmen – det fungerar alltid.
 5. **Tryck ✨ Starta nisseläge.** Ha mobilen på laddning. Avsluta genom att hålla fingret i övre vänstra hörnet i 3 sekunder.
+6. **Tänk på pausen.** Efter varje meddelande vilar nissen en stund (8 sekunder från början) innan han kan väckas igen, oavsett om man trycker eller knackar. Knackar barnen direkt igen händer alltså ingenting. Pausen ställer du in under *Hur väcker man nissen?* → *Paus efter meddelande*.
 
 ### Vill du göra mer?
 
@@ -43,6 +44,8 @@ Välj ett eller flera sätt:
 - **📳 Rörelse.** Rörelsesensorn känner knackningen. Telefonen måste sitta fast på eller vid dörren.
 
 För ljud och rörelse: prova in känsligheten under *Testyta* så att knackningar räknas men inte steg i hallen.
+
+**Paus efter meddelande:** när nissen har pratat klart går det inte att väcka honom igen förrän pausen är slut. Det gäller alla tre sätten.
 
 ### Home Assistant (valfritt)
 

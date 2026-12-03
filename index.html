@@ -85,6 +85,7 @@ a{color:var(--gold)}
       <button class="resetBtn" style="flex:1 1 auto">↺ Börja om dagens texter</button>
     </div>
     <p id="today" class="mut"></p>
+    <p class="mut">⏸ Efter varje meddelande vilar nissen i <b id="cooldownTop"></b> innan han kan väckas igen. Ändra under <i>Hur väcker man nissen?</i></p>
     <p id="unrec" class="mut" hidden><span id="unrecTxt"></span> <button id="showUnrec">Visa dem</button></p>
   </div>
 
@@ -158,6 +159,8 @@ a{color:var(--gold)}
     <input id="motionThr" type="range" min="0.2" max="6" step="0.1">
     <h3 class="sub">Gäller ljud och rörelse</h3>
     <label class="chk"><input id="dbl" type="checkbox"> Kräv två knack (knack-knack) – färre falsklarm</label>
+    <h3 class="sub">⏸ Paus efter meddelande</h3>
+    <p class="mut">När nissen har pratat klart vilar han en stund. Under pausen går det inte att väcka honom igen – oavsett om man trycker, knackar eller skakar. Höj pausen om barnen knackar oavbrutet.</p>
     <label for="cooldown">Paus efter ett meddelande – <span id="cooldownV"></span></label>
     <input id="cooldown" type="range" min="2" max="120" step="1">
   </details>
@@ -900,6 +903,7 @@ function fmt(k,v){
   return v;
 }
 function onSet(k){
+  if(k==='cooldown')$('#cooldownTop').textContent=fmt('cooldown',S.cooldown);
   if(k==='motion'&&S.motion)startMotion();
   if(k==='mic'&&S.mic){unlock();startMic();}
 }
@@ -912,6 +916,7 @@ function bind(id,type){
 }
 ['testPlay','chime','tap','tapDouble','motion','mic','dbl','nightOn','eveOn'].forEach(id=>bind(id,'chk'));
 ['rate','motionThr','micThr','cooldown','lightDelay','repEvery','repN','repEvery2'].forEach(id=>bind(id,'num'));
+onSet('cooldown');
 ['mode','nightFrom','nightTo','visual','webhook','eveFrom'].forEach(id=>bind(id,'str'));
 
 /* ---------- nisseläge ---------- */
