@@ -86,7 +86,6 @@ a{color:var(--gold)}
       <button class="resetBtn" style="flex:1 1 auto">↺ Börja om dagens texter</button>
     </div>
     <p id="today" class="mut"></p>
-    <p class="mut">⏸ Efter varje meddelande vilar nissen i <b id="cooldownTop"></b> innan han kan väckas igen. Ändra under <i>Hur väcker man nissen?</i></p>
     <p id="unrec" class="mut" hidden><span id="unrecTxt"></span> <button id="showUnrec">Visa dem</button></p>
   </div>
 
@@ -940,7 +939,6 @@ function fmt(k,v){
   return v;
 }
 function onSet(k){
-  if(k==='cooldown')$('#cooldownTop').textContent=fmt('cooldown',S.cooldown);
   if(k==='motion'&&S.motion)startMotion();
   if(k==='mic'&&S.mic){unlock();startMic();}
 }
@@ -953,7 +951,6 @@ function bind(id,type){
 }
 ['testPlay','chime','tap','tapDouble','motion','mic','dbl','nightOn','eveOn','grumpyOn'].forEach(id=>bind(id,'chk'));
 ['rate','motionThr','micThr','cooldown','lightDelay','repEvery','repN','repEvery2','grumpyWin','grumpyLow','grumpyHigh','grumpyAfter'].forEach(id=>bind(id,'num'));
-onSet('cooldown');
 ['mode','nightFrom','nightTo','visual','webhook','eveFrom'].forEach(id=>bind(id,'str'));
 
 /* ---------- nisseläge ---------- */
@@ -969,16 +966,21 @@ async function goStage(){
   try{const el=document.documentElement;const fs=el.requestFullscreen||el.webkitRequestFullscreen;if(fs)fs.call(el);}catch(e){}
   wake();
   const st=$('#stage');st.hidden=false;$('#setup').hidden=true;st.classList.toggle('black',S.visual==='black');st.classList.toggle('star',S.visual==='star');
-  $('#hint').style.opacity=1;setTimeout(()=>$('#hint').style.opacity=0,4000);
   if(S.motion)startMotion();
   if(S.mic)await startMic();
   if(run!==stageRun)return;   // exited while the microphone started
   armed=true;
-  // Decode recordings in the background so the first knock is answered at once
-  for(const m of MSGS)if(m.kind==='audio'){
-    if(run!==stageRun)return;
-    try{await getBuf(m);}catch(e){note('Kunde inte läsa ljudfilen "'+m.name+'".');}
+  // Decode recordings in the background; the nisse can be woken meanwhile
+  const audio=MSGS.filter(m=>m.kind==='audio'&&!bufs.has(m.id));
+  const hint=$('#hint');hint.style.opacity=1;
+  for(let i=0;i<audio.length;i++){
+    if(run!==stageRun)return;   // exited while loading
+    hint.textContent='Nissen gör sig redo… '+(i+1)+' av '+audio.length;
+    try{await getBuf(audio[i]);}catch(e){note('Kunde inte läsa ljudfilen "'+audio[i].name+'".');}
   }
+  if(run!==stageRun)return;
+  hint.textContent='Håll i övre vänstra hörnet 3 s för att avsluta';
+  setTimeout(()=>{if(run===stageRun)hint.style.opacity=0;},4000);
 };
 let lastTap=0;
 $('#stage').addEventListener('pointerdown',e=>{
