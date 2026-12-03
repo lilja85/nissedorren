@@ -51,6 +51,8 @@ button:disabled{opacity:.4}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--grn),var(--gold),var(--red))}
 .warn{background:#3a2a10;border:1px solid #6b4d17;color:#f7dca4;border-radius:10px;padding:10px;font-size:.9rem;margin:8px 0}
 .mut{color:var(--mut);font-size:.9rem}
+h3.sub{font-size:.98rem;color:var(--gold);margin:14px 0 2px;font-weight:600}
+a{color:var(--gold)}
 #pad{height:190px;border:2px dashed #6b4d17;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:1.1rem;color:var(--mut);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .15s,border-color .15s}
 #pad.hit{background:#4a3410;border-color:var(--gold);color:var(--txt)}
 #pad.wake{background:#1f4a2c;border-color:#6fd08f;color:#fff;font-size:1.4rem}
@@ -110,22 +112,21 @@ button:disabled{opacity:.4}
     <textarea id="txt" rows="2" placeholder="Hej hej! Tack för gröten igår, den var jättegod!"></textarea>
     <div class="row" style="margin-top:8px"><button id="addText">Lägg till text</button></div>
     <div class="row" style="margin-top:8px"><button id="clearAll">🗑 Rensa alla meddelanden</button></div>
+    <p class="mut">💡 Färdiga texter finns under <b>Exempel på nissetexter</b> nedan. Läs in dem först, så kan du spela in dem en i taget: välj <b>Ej inspelade</b> ovan, tryck 🎙 på första raden och gå vidare med <b>Nästa ›</b>.</p>
     <p class="mut">Datum = texten hör till den dagen. Typ: <b>Hälsning</b> (slumpas när dagens texter är slut), <b>Tjat</b> (nissen klagar när barnen knackar ofta), <b>Natt</b> (bara under nattläget). 🎙 på en rad = spela in den med din röst.</p>
   </details>
 
   <details class="card" data-k="import">
-    <summary>Ladda in Nimbus-texterna</summary>
-    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt (inom 4 minuter) klagar nissen ibland – oftare ju fler gånger det knackats under dagen. Texter som redan finns läggs inte in igen.</p>
-    <button id="loadDays" class="primary">⭐ Dagstexter – 3 per dag, 1–24 dec (72 st)</button>
-    <div style="height:8px"></div>
-    <button id="loadRest">Hälsningar, tjat och natt (27 st)</button>
-    <div style="height:8px"></div>
-    <button id="loadMore" class="primary">🌅 Morgonhälsningar + fler hälsningar och tjat (26 st)</button>
-    <div style="height:8px"></div>
-    <button id="loadSongs">🎶 Nissen övar julsånger (9 hälsningar)</button>
-    <div style="height:8px"></div>
-    <button id="loadEvening">🌙 Kvällstexter – mat, tänder och pyjamas (15 st)</button>
-    <p class="mut">Importen lägger bara till nya rader. Dina inspelningar och ändringar rörs aldrig.</p>
+    <summary>Exempel på nissetexter</summary>
+    <p class="mut">Färdiga texter att läsa in, i den ordning vi rekommenderar. I texterna heter nissen Nimbus – byt gärna till ert eget namn när du spelar in dem.</p>
+    <button id="loadBase" class="primary">⭐ 1. Baspaket – hälsningar, tjat och natt (47 st)</button>
+    <p class="mut">Räcker långt på egen hand och fungerar alla dagar.</p>
+    <button id="loadEvening">🌙 2. Kvällstexter – mat, tänder och pyjamas (15 st)</button>
+    <p class="mut">Spelas i kvällsläget, från 17.30 tills nattläget börjar.</p>
+    <button id="loadCalendar">🌅 3. Morgonhälsningar + dagstexter 1–24 dec (78 st)</button>
+    <p class="mut">Hör ihop med vår julkalender ”Nimbus och de 24 bitarna julmagi” (PowerPoint på GitHub). Kalendern är valfri – hoppa över det här paketet om ni inte kör den.</p>
+    <button id="loadSongs">🎶 Extra: nissen övar julsånger (9 hälsningar)</button>
+    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt (inom 4 minuter) klagar nissen ibland – oftare ju fler gånger det knackats under dagen. Importen lägger bara till nya rader, så texter som redan finns läggs inte in igen och dina inspelningar rörs aldrig.</p>
   </details>
 
   <details class="card" data-k="voice">
@@ -139,16 +140,23 @@ button:disabled{opacity:.4}
 
   <details class="card" data-k="wake">
     <summary>Hur väcker man nissen?</summary>
-    <label class="chk"><input id="tap" type="checkbox"> Tryck på skärmen</label>
+    <p class="mut">Välj ett eller flera av tre sätt. Skärmtryck fungerar alltid och är enklast att börja med. Ljud och rörelse gör att barnen kan knacka på riktigt, men behöver provas in under <b>Testyta</b>.</p>
+    <h3 class="sub">👆 1. Tryck på skärmen</h3>
+    <label class="chk"><input id="tap" type="checkbox"> Tryck på skärmen väcker nissen</label>
     <label class="chk"><input id="tapDouble" type="checkbox"> …kräv dubbeltryck (knack-knack på skärmen)</label>
-    <label class="chk"><input id="motion" type="checkbox"> Knacka nära telefonen (rörelsesensor)</label>
-    <div class="meter"><i id="mMeter"></i></div>
-    <label for="motionThr">Gräns knack – <span id="motionThrV"></span> (lägre = känsligare)</label>
-    <input id="motionThr" type="range" min="0.2" max="6" step="0.1">
-    <label class="chk"><input id="mic" type="checkbox"> Knacka – lyssna med mikrofonen</label>
+    <h3 class="sub">🔊 2. Ljud – knacka på dörren</h3>
+    <p class="mut">Mikrofonen lyssnar efter knackningar. Telefonen kan stå en bit från dörren.</p>
+    <label class="chk"><input id="mic" type="checkbox"> Lyssna efter knack med mikrofonen</label>
     <div class="meter"><i id="micMeter"></i></div>
     <label for="micThr">Gräns ljud – <span id="micThrV"></span> (lägre = känsligare)</label>
     <input id="micThr" type="range" min="0.05" max="0.95" step="0.01">
+    <h3 class="sub">📳 3. Rörelse – knacka där telefonen sitter</h3>
+    <p class="mut">Rörelsesensorn känner när det skakar. Telefonen måste sitta fast på eller vid dörren.</p>
+    <label class="chk"><input id="motion" type="checkbox"> Känn av knack med rörelsesensorn</label>
+    <div class="meter"><i id="mMeter"></i></div>
+    <label for="motionThr">Gräns knack – <span id="motionThrV"></span> (lägre = känsligare)</label>
+    <input id="motionThr" type="range" min="0.2" max="6" step="0.1">
+    <h3 class="sub">Gäller ljud och rörelse</h3>
     <label class="chk"><input id="dbl" type="checkbox"> Kräv två knack (knack-knack) – färre falsklarm</label>
     <label for="cooldown">Paus efter ett meddelande – <span id="cooldownV"></span></label>
     <input id="cooldown" type="range" min="2" max="120" step="1">
@@ -220,6 +228,7 @@ button:disabled{opacity:.4}
     <button class="resetBtn" style="flex:1 1 auto">↺ Börja om dagens texter</button>
   </div>
   <p class="mut" style="text-align:center">Avsluta nisseläget: håll fingret i övre vänstra hörnet i 3 sekunder.<br>Ha telefonen på laddning och slå gärna på ”Förbli vaken” under Utvecklaralternativ.</p>
+  <p class="mut" style="text-align:center">Instruktioner, julkalender och källkod: <a href="https://github.com/lilja85/nissedorren" target="_blank" rel="noopener">github.com/lilja85/nissedorren</a></p>
 </div>
 
 <div id="recOv" hidden>
@@ -247,7 +256,7 @@ const $=s=>document.querySelector(s);
 const DEF={rate:1.3,chime:true,tap:true,tapDouble:true,testPlay:false,motion:false,mic:false,dbl:true,motionThr:1.5,micThr:0.35,cooldown:8,
   mode:'random',nightOn:true,nightFrom:'19:30',nightTo:'06:30',visual:'glow',webhook:'',seq:0,lastId:null,
   pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all',open:{},mKey:'',lightDelay:1.5,
-  repEvery:3,repN:3,repEvery2:6,eveOn:true,eveFrom:'18:00',sinceDay:0,dayRepeats:0,dayRR:0,hist:{}};
+  repEvery:3,repN:3,repEvery2:6,eveOn:true,eveFrom:'17:30',sinceDay:0,dayRepeats:0,dayRR:0,hist:{}};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('nisse-s')||'{}'));}catch(e){}
 function save(){try{localStorage.setItem('nisse-s',JSON.stringify(S));}catch(e){}}
@@ -838,25 +847,26 @@ $('#test').onclick=()=>{unlock();trigger('test',true);};
 async function loadPack(which){
   const have=new Set(MSGS.filter(m=>m.text).map(m=>m.text));
   const items=[];
-  if(which==='days')NIMBUS.days.forEach((arr,i)=>arr.forEach((t,j)=>items.push({text:t,day:i+1,cat:'general',order:(i+1)*10+j})));
-  else if(which==='evening'){let o=4000;NIMBUS.evening.forEach(t=>items.push({text:t,day:0,cat:'evening',order:o++}));}
+  if(which==='evening'){let o=4000;NIMBUS.evening.forEach(t=>items.push({text:t,day:0,cat:'evening',order:o++}));}
   else if(which==='songs'){let o=3000;NIMBUS.songs.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));}
-  else if(which==='more'){let o=2000;
+  else if(which==='calendar'){let o=2000;
     NIMBUS.morning.forEach(t=>items.push({text:t,day:0,cat:'morning',order:o++}));
-    NIMBUS.general2.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
-    NIMBUS.grumpy2.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));}
-  else{let o=1000;
+    NIMBUS.days.forEach((arr,i)=>arr.forEach((t,j)=>items.push({text:t,day:i+1,cat:'general',order:(i+1)*10+j})));}
+  else{ // base: greetings, nagging and night (order numbers kept from the earlier packs)
+    let o=1000;
     NIMBUS.general.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
     NIMBUS.grumpy.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));
-    NIMBUS.sleep.forEach(t=>items.push({text:t,day:0,cat:'sleep',order:o++}));}
+    NIMBUS.sleep.forEach(t=>items.push({text:t,day:0,cat:'sleep',order:o++}));
+    o=2000+NIMBUS.morning.length;
+    NIMBUS.general2.forEach(t=>items.push({text:t,day:0,cat:'general',order:o++}));
+    NIMBUS.grumpy2.forEach(t=>items.push({text:t,day:0,cat:'grumpy',order:o++}));}
   let n=0;
   for(const it of items){if(have.has(it.text))continue;
     await addMsg({kind:'text',text:it.text,name:it.text,day:it.day,cat:it.cat,sleep:it.cat==='sleep',order:it.order,bulk:true});n++;}
   render();note(n?n+' texter inlagda.':'De texterna fanns redan.');
 }
-$('#loadDays').onclick=()=>loadPack('days');
-$('#loadRest').onclick=()=>loadPack('rest');
-$('#loadMore').onclick=()=>loadPack('more');
+$('#loadBase').onclick=()=>loadPack('base');
+$('#loadCalendar').onclick=()=>loadPack('calendar');
 $('#loadSongs').onclick=()=>loadPack('songs');
 $('#loadEvening').onclick=()=>loadPack('evening');
 document.querySelectorAll('.resetBtn').forEach(b=>b.onclick=()=>{rollDay();S.pdIds=[];S.sinceDay=0;save();updateToday();note('Dagens tre texter spelas i ordning vid de kommande väckningarna. Statistiken påverkas inte.');});

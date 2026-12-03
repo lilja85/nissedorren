@@ -1,36 +1,90 @@
 # Nissedörren 🎄
 
-**Prova sidan:** https://lilja85.github.io/nissedorren/
+**Öppna sidan:** https://lilja85.github.io/nissedorren/
 
-En fristående webbsida som gör en gammal Android-mobil till en magisk nissedörr. Barnen knackar på dörren eller dubbeltrycker på skärmen. Då hörs ett klockspel och nissen Nimbus svarar med ljus tomteröst.
+Nissedörren gör en gammal Android-mobil till en magisk nissedörr. Barnen knackar på dörren eller trycker på skärmen. Då hörs ett klockspel och nissen svarar med ljus tomteröst – med dagens hälsning, lite tjat om de knackar för ofta, kvällsprat om tänder och pyjamas och sömnigt mummel på natten.
 
-Allt finns i en enda fil, `index.html`. Sidan har inga beroenden och ingen server. Meddelanden och inspelningar sparas i webbläsarens IndexedDB på mobilen.
+Du behöver inte installera något. Allt sparas i mobilens webbläsare.
+
+## Kom igång enklast
+
+Det här är det minsta du behöver göra för ett bra resultat:
+
+1. **Öppna sidan i Chrome** på mobilen som ska sitta vid dörren: https://lilja85.github.io/nissedorren/
+2. **Läs in baspaketet.** Öppna *Exempel på nissetexter* och tryck på **⭐ 1. Baspaket – hälsningar, tjat och natt**. Då har nissen 47 texter som fungerar alla dagar.
+3. **Spela in texterna med din egen röst.** Egna inspelningar blir nästan alltid bättre än talsyntesen, och det går snabbt:
+   - Öppna *Nissens meddelanden* och välj **Ej inspelade** i listan *Visa*.
+   - Tryck 🎙 på första raden. Texten visas stort, och du spelar in den.
+   - Tryck **Nästa ›** för att gå vidare till nästa text som inte är inläst.
+   - I texterna heter nissen Nimbus. Säg gärna ert eget nissenamn i stället när du läser.
+   - Texter du inte hinner spela in läses upp med talsyntes, så du kan göra det i omgångar.
+4. **Välj hur nissen ska väckas** under *Hur väcker man nissen?*. Börja med tryck på skärmen – det fungerar alltid.
+5. **Tryck ✨ Starta nisseläge.** Ha mobilen på laddning. Avsluta genom att hålla fingret i övre vänstra hörnet i 3 sekunder.
+
+### Vill du göra mer?
+
+Läs in fler paket i den här ordningen:
+
+1. **⭐ Baspaket – hälsningar, tjat och natt** (47 texter). Rekommenderas till alla.
+2. **🌙 Kvällstexter** (15 texter). Nissen pratar om middag, tänder och pyjamas från kl. 17.30 tills nattläget börjar.
+3. **🌅 Morgonhälsningar + dagstexter 1–24 december** (78 texter). De hör ihop med vår julkalender, se nedan. Hoppa över dem om ni inte kör kalendern.
+4. **🎶 Nissen övar julsånger** (9 hälsningar). Extra.
+
+### Julkalendern (valfri)
+
+[`Nissekalender_Nimbus_A4_med_A5_brev_och_instruktioner.pptx`](Nissekalender_Nimbus_A4_med_A5_brev_och_instruktioner.pptx) är vår kalender ”Nimbus och de 24 bitarna julmagi”, med brev och instruktioner. Dagstexterna och morgonhälsningarna i paket 3 följer den. Dörren fungerar lika bra utan kalendern.
+
+### Hur väcker man nissen?
+
+Välj ett eller flera sätt:
+
+- **👆 Tryck på skärmen.** Enklast och fungerar alltid. Du kan kräva dubbeltryck.
+- **🔊 Ljud.** Mikrofonen hör när barnen knackar på dörren. Telefonen kan stå en bit bort.
+- **📳 Rörelse.** Rörelsesensorn känner knackningen. Telefonen måste sitta fast på eller vid dörren.
+
+För ljud och rörelse: prova in känsligheten under *Testyta* så att knackningar räknas men inte steg i hallen.
+
+### Home Assistant (valfritt)
+
+Dörren fungerar helt utan Home Assistant. Har du Home Assistant kan nissen styra hemmet: när morgonhälsningen har spelats anropar sidan en webhook, som startar en automation – till exempel att nissen ”tänder lamporna” precis när han säger det. Fyll i webhooken under *Skärm och Home Assistant* och välj hur långt efter morgonhälsningen den ska anropas. Webhooken anropas en gång per dag och aldrig under nattläget. Se [exemplet längre ner](#home-assistant-automation-exempel).
+
+Använder du GitHub Pages-länken måste Home Assistant nås via https, eftersom webbläsaren stoppar anrop från en https-sida till http. Annars kan du lägga sidan i Home Assistant, se [Köra sidan själv](#köra-sidan-själv-avancerat).
+
+### Tips för mobilen
+
+- Slå på **Förbli vaken** under Utvecklaralternativ och ha mobilen på laddning.
+- För svensk talsyntes: gå till telefonens Inställningar, sök på Text-till-tal, välj Googles motor och installera röstdata för Svenska.
 
 ## Funktioner
 
-- **Väckning:** dubbeltryck eller tryck på skärmen, knackning via rörelsesensorn eller knackning via mikrofonen. Du kan välja att det krävs två knack i rad.
+- **Väckning:** tryck eller dubbeltryck på skärmen, knackning via mikrofonen eller knackning via rörelsesensorn. Du kan välja att det krävs två knack i rad.
 - **Testyta:** du kalibrerar knackandet med mätare, värden och en logg, utan att gå in i nisseläget.
-- **Tomteröst:** inspelningar och talsyntes spelas upp ljusare, med inställbar uppspelningshastighet. Före varje meddelande hörs ett klockspel som sidan skapar själv.
+- **Tomteröst:** inspelningar och talsyntes spelas upp ljusare, med inställbar hastighet. Före varje meddelande hörs ett klockspel.
 - **Julkalender:** varje dag spelas först dagens texter i ordning och sedan slumpade hälsningar. Knackar barnen ofta klagar nissen ibland.
-- **Morgonhälsning:** första väckningen för dagen ger en morgontext där nissen tänder lamporna. Webhooken anropas en inställbar tid efter att texten är slut.
+- **Morgonhälsning:** första väckningen för dagen ger en morgontext där nissen tänder lamporna. Home Assistant-webhooken anropas en inställbar tid efter att texten är slut.
 - **Återkommande dagstexter:** efter första omgången kommer dagens texter tillbaka var 3:e väckning, och efter 3 repriser var 6:e. Båda intervallen går att ställa in.
-- **Statistik:** väckningar per dag uppdelat på morgon, dagtext, hälsning, tjat och natt.
-- **Nimbus-paket:** 72 dagstexter (3 per dag, 1–24 december), 27 hälsningar, 9 sånghälsningar, 15 tjat-texter, 5 natt-texter och 6 morgonhälsningar. De följer kalendern ”Nimbus och de 24 bitarna julmagi”.
-- **Inspelning per rad:** texten visas i stort format medan du läser in den, och du stegar till nästa rad.
-- **Kvällsläge:** från 18.00 till nattläget spelas kvällstexter om middag, tänder och pyjamas i stället för dagens texter.
+- **Kvällsläge:** från 17.30 till nattläget spelas kvällstexter i stället för dagens texter. Tiden går att ändra.
 - **Nattläge:** under en vald tid spelas bara natt-texter.
+- **Inspelning per rad:** texten visas stort medan du läser in den, och du stegar till nästa rad.
+- **Statistik:** väckningar per dag uppdelat på morgon, dagtext, hälsning, tjat, kväll och natt.
 - **Nisseläge:** helskärm, svart skärm med glöd eller en glödande stjärna att trycka på, och skärmen hålls vaken.
-- **Home Assistant:** valfri webhook som anropas vid varje väckning i nisseläget, till exempel för att tända lampor på morgonen.
+- **Home Assistant:** valfri webhook vid väckning, till exempel för att tända lamporna på morgonen.
 
-## Kräver en säker adress
+## Köra sidan själv (avancerat)
 
-Chrome blockerar mikrofon, inspelning, rörelsesensor och Wake Lock om sidan inte räknas som säker. Tre sätt att lösa det:
+Allt finns i en enda fil, `index.html`, utan beroenden eller server. Meddelanden och inspelningar sparas i webbläsarens IndexedDB.
 
-1. **GitHub Pages:** https fungerar direkt. Webbläsaren blockerar dock anrop från en https-sida till en webhook över http (mixed content).
+### Kräver en säker adress
+
+Det här gäller bara om du lägger filen någon annanstans än på GitHub Pages. Länken överst använder https och fungerar direkt.
+
+Chrome blockerar mikrofon, inspelning, rörelsesensor och Wake Lock om sidan inte räknas som säker. Så här löser du det:
+
+1. **GitHub Pages (egen fork):** https fungerar direkt. Webbläsaren blockerar dock anrop från en https-sida till en webhook över http (mixed content).
 2. **Home Assistant:** lägg filen i `/config/www/` och öppna `http://<HA-IP>:8123/local/index.html`. Sätt sedan Chrome-flaggan `chrome://flags/#unsafely-treat-insecure-origin-as-secure` till `http://<HA-IP>:8123`. Då räcker det med sökvägen `/api/webhook/<id>` som webhook.
 3. **Nedladdad fil:** tryck och talsyntes fungerar, men inte knackning eller inspelning.
 
-## Home Assistant-automation (exempel)
+### Home Assistant-automation (exempel)
 
 ```yaml
 alias: Nissen vaknar – tänd lamporna
@@ -56,9 +110,3 @@ actions:
 ```
 
 Sidan anropar inte webhooken under nattläget. Låt därför nattlägets sluttid och `after:` i automationen vara samma tid.
-
-## Tips för mobilen
-
-- Slå på **Förbli vaken** under Utvecklaralternativ och ha mobilen på laddning.
-- För svensk talsyntes: gå till telefonens Inställningar, sök på Text-till-tal, välj Googles motor och installera röstdata för Svenska.
-- Avsluta nisseläget genom att hålla fingret i övre vänstra hörnet i 3 sekunder.
