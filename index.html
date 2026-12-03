@@ -61,17 +61,18 @@ a{color:var(--gold)}
 .vals b{font-size:1.25rem;color:var(--gold);font-variant-numeric:tabular-nums}
 #padLog{margin:8px 0 0;padding-left:1.4em;font-size:.88rem}
 #stage{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-#glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(255,200,110,.85),rgba(255,140,60,.35) 35%,transparent 70%);opacity:0;transition:opacity .6s}
+#stage{--gc:255,200,110;--ge:255,140,60;--sc:#ffd27a}
+#glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(var(--gc),.85),rgba(var(--ge),.35) 35%,transparent 70%);opacity:0;transition:opacity .6s}
 #stage.play #glow{opacity:1}
 #stage.black #glow{display:none}
 #star{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:min(55vw,55vh);line-height:1;color:#ffd77a;text-shadow:0 0 30px #ffb340,0 0 80px #ff8c2a;animation:breathe 3s ease-in-out infinite;pointer-events:none}
 #stage.star #star{display:block}
-#stage.play #star{animation:spin 2s linear infinite}
+#stage.play #star{animation:spin 2s linear infinite;color:rgb(var(--gc));text-shadow:0 0 30px rgb(var(--ge)),0 0 80px rgb(var(--ge))}
 @keyframes breathe{50%{opacity:.55;transform:translate(-50%,-50%) scale(.92)}}
 @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 #exit{position:absolute;left:0;top:0;width:90px;height:90px;z-index:2}
 #hint{position:absolute;bottom:20px;width:100%;text-align:center;color:#666;font-size:.85rem;transition:opacity 1s}
-.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff6d0;box-shadow:0 0 10px 3px #ffd27a;animation:fly 1.6s ease-out forwards;pointer-events:none}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff6d0;box-shadow:0 0 10px 3px var(--sc);animation:fly 1.6s ease-out forwards;pointer-events:none}
 @keyframes fly{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 </style>
 </head>
@@ -752,8 +753,23 @@ function hook(src){
     body:JSON.stringify({source:src,time:new Date().toISOString()})}).catch(()=>{});}catch(e){}
 }
 let sparkT=null;
+// Magic glow colours: centre, edge and spark. A new one each time, never the same twice in a row.
+const GLOWS=[
+  ['255,200,110','255,140,60','#ffd27a'],   // guld
+  ['255,175,205','225,90,150','#ffb8d6'],   // rosa
+  ['205,165,255','135,85,225','#d2b6ff'],   // lila
+  ['155,210,255','65,130,230','#acd9ff'],   // isblå
+  ['145,240,205','40,170,140','#a3f2d2'],   // norrsken
+  ['255,150,135','210,55,65','#ffaaa4'],    // julröd
+];
+let glowIdx=-1;
 function fx(on){
-  const st=$('#stage');st.classList.toggle('play',on);clearInterval(sparkT);
+  const st=$('#stage');
+  if(on){
+    let i;do i=Math.floor(Math.random()*GLOWS.length);while(i===glowIdx&&GLOWS.length>1);glowIdx=i;
+    const [c,e,sp]=GLOWS[i];st.style.setProperty('--gc',c);st.style.setProperty('--ge',e);st.style.setProperty('--sc',sp);
+  }
+  st.classList.toggle('play',on);clearInterval(sparkT);
   if(on&&S.visual!=='black'&&!st.hidden){
     sparkT=setInterval(()=>{for(let i=0;i<3;i++){
       const s=document.createElement('i');s.className='spark';
