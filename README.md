@@ -64,6 +64,7 @@ Använder du GitHub Pages-länken måste Home Assistant nås via https, eftersom
 - **Testyta:** du kalibrerar knackandet med mätare, värden och en logg, utan att gå in i nisseläget.
 - **Tomteröst:** inspelningar och talsyntes spelas upp ljusare, med inställbar hastighet. Före varje meddelande hörs ett klockspel.
 - **Julkalender:** varje dag spelas först dagens texter i ordning och sedan slumpade hälsningar. Knackar barnen ofta klagar nissen ibland.
+- **Tjat:** väcker barnen nissen igen inom 4 minuter klagar han ibland, från 20 % chans i början av dagen upp till 60 % efter 8 väckningar. Tidsfönster, chans och antal går att ställa in under *Tjat – när nissen klagar*, och tjatet kan stängas av.
 - **Morgonhälsning:** första väckningen för dagen ger en morgontext där nissen tänder lamporna. Home Assistant-webhooken anropas en inställbar tid efter att texten är slut.
 - **Återkommande dagstexter:** efter första omgången kommer dagens texter tillbaka var 3:e väckning, och efter 3 repriser var 6:e. Båda intervallen går att ställa in.
 - **Kvällsläge:** från 17.30 till nattläget spelas kvällstexter i stället för dagens texter. Tiden går att ändra.

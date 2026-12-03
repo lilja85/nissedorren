@@ -127,7 +127,7 @@ a{color:var(--gold)}
     <button id="loadCalendar">🌅 3. Morgonhälsningar + dagstexter 1–24 dec (78 st)</button>
     <p class="mut">Hör ihop med vår julkalender ”Nimbus och de 24 bitarna julmagi” (PowerPoint på GitHub). Kalendern är valfri – hoppa över det här paketet om ni inte kör den.</p>
     <button id="loadSongs">🎶 Extra: nissen övar julsånger (9 hälsningar)</button>
-    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt (inom 4 minuter) klagar nissen ibland – oftare ju fler gånger det knackats under dagen. Importen lägger bara till nya rader, så texter som redan finns läggs inte in igen och dina inspelningar rörs aldrig.</p>
+    <p class="mut">Varje dag spelas först dagens texter i ordning, sedan slumpade hälsningar. Knackar barnen tätt klagar nissen ibland – oftare ju fler gånger det knackats under dagen (ställs in under <i>Tjat – när nissen klagar</i>). Importen lägger bara till nya rader, så texter som redan finns läggs inte in igen och dina inspelningar rörs aldrig.</p>
   </details>
 
   <details class="card" data-k="voice">
@@ -204,6 +204,21 @@ a{color:var(--gold)}
     <p class="mut">Under nattläget spelas bara natt-texter. Finns inga är nissen helt tyst.</p>
   </details>
 
+  <details class="card" data-k="grumpy">
+    <summary>Tjat – när nissen klagar</summary>
+    <p class="mut">Väcker barnen nissen igen kort efter förra gången svarar han ibland med en tjat-text i stället för en hälsning. Chansen ökar ju fler gånger de väckt honom under dagen.</p>
+    <label class="chk"><input id="grumpyOn" type="checkbox"> Nissen tjatar när de knackar ofta</label>
+    <label for="grumpyWin">Räknas som ofta: inom <span id="grumpyWinV"></span> från förra meddelandet</label>
+    <input id="grumpyWin" type="range" min="1" max="30" step="1">
+    <label for="grumpyLow">Chans till tjat i början av dagen – <span id="grumpyLowV"></span></label>
+    <input id="grumpyLow" type="range" min="0" max="100" step="5">
+    <label for="grumpyHigh">…som högst – <span id="grumpyHighV"></span></label>
+    <input id="grumpyHigh" type="range" min="0" max="100" step="5">
+    <label for="grumpyAfter">…efter <span id="grumpyAfterV"></span> under dagen</label>
+    <input id="grumpyAfter" type="range" min="1" max="20" step="1">
+    <p class="mut">Gäller dag- och kvällsläget, aldrig morgonhälsningen eller dagens texter första gången. Kräver att det finns tjat-texter (ingår i baspaketet).</p>
+  </details>
+
   <details class="card" data-k="stats">
     <summary>Statistik – hur mycket har de knackat?</summary>
     <div class="scroll"><table id="statTbl"></table></div>
@@ -259,7 +274,7 @@ const $=s=>document.querySelector(s);
 const DEF={rate:1.3,chime:true,tap:true,tapDouble:true,testPlay:false,motion:false,mic:false,dbl:true,motionThr:1.5,micThr:0.35,cooldown:8,
   mode:'random',nightOn:true,nightFrom:'19:30',nightTo:'06:30',visual:'glow',webhook:'',seq:0,lastId:null,
   pdKey:'',pdIds:[],plays:0,lastPlay:0,flt:'all',open:{},mKey:'',lightDelay:1.5,
-  repEvery:3,repN:3,repEvery2:6,eveOn:true,eveFrom:'17:30',sinceDay:0,dayRepeats:0,dayRR:0,hist:{}};
+  repEvery:3,repN:3,repEvery2:6,grumpyOn:true,grumpyWin:4,grumpyLow:20,grumpyHigh:60,grumpyAfter:8,eveOn:true,eveFrom:'17:30',sinceDay:0,dayRepeats:0,dayRR:0,hist:{}};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('nisse-s')||'{}'));}catch(e){}
 function save(){try{localStorage.setItem('nisse-s',JSON.stringify(S));}catch(e){}}
@@ -665,15 +680,21 @@ function updateToday(){
     ' I dag: '+(h.w||0)+' väckningar (morgon '+(h.morning||0)+', dagtext '+(h.day||0)+', hälsning '+(h.general||0)+', tjat '+(h.grumpy||0)+', kväll '+(h.evening||0)+', natt '+(h.night||0)+').'+(isEvening()?' Kvällsläge pågår.':'');
   renderStats();
 }
+// Chance that the nisse nags: only when woken again within grumpyWin minutes.
+// Rises from grumpyLow % to grumpyHigh % over the first grumpyAfter wake-ups of the day.
+function grumpyChance(){
+  if(!S.grumpyOn||!S.lastPlay||Date.now()-S.lastPlay>=S.grumpyWin*60*1000)return 0;
+  const f=Math.min(1,S.plays/Math.max(1,S.grumpyAfter));
+  return (S.grumpyLow+(S.grumpyHigh-S.grumpyLow)*f)/100;
+}
 function pick(force){
   const night=force?false:isNight();
   if(night){const z=rnd(MSGS.filter(m=>catOf(m)==='sleep'));if(!force){stat('night');save();updateToday();}if(z){S.lastId=z.id;}return z;}
   rollDay();
   const eve=MSGS.filter(x=>catOf(x)==='evening');
   if(isEvening()&&eve.length){
-    const recent=S.lastPlay&&Date.now()-S.lastPlay<4*60*1000;
     const grumpy=MSGS.filter(x=>catOf(x)==='grumpy'&&!x.day);
-    const chance=!recent?0:(S.plays>=8?0.5:0.25);
+    const chance=grumpyChance();
     let m,kind='evening';
     if(!force&&grumpy.length&&Math.random()<chance){m=rnd(grumpy);kind='grumpy';}else m=rnd(eve);
     if(!force){S.plays++;S.lastPlay=Date.now();stat(kind);}
@@ -693,9 +714,8 @@ function pick(force){
     if(!force&&list.length&&S.sinceDay>=every){
       m=list[S.dayRR%list.length];S.dayRR++;S.dayRepeats++;S.sinceDay=0;kind='day';
     }else{
-      const recent=S.lastPlay&&Date.now()-S.lastPlay<4*60*1000;
       const grumpy=MSGS.filter(x=>catOf(x)==='grumpy'&&!x.day);
-      const chance=!recent?0:(S.plays>=8?0.6:S.plays>=4?0.35:0.2);
+      const chance=grumpyChance();
       if(!force&&grumpy.length&&Math.random()<chance){m=rnd(grumpy);kind='grumpy';}
       else{
         const g=MSGS.filter(x=>catOf(x)==='general'&&!x.day);
@@ -895,6 +915,9 @@ $('#showUnrec').onclick=()=>{
 function fmt(k,v){
   if(k==='rate')return v<=1.02?'vanlig röst':'×'+Number(v).toFixed(2);
   if(k==='cooldown')return v+' s';
+  if(k==='grumpyWin')return v+' min';
+  if(k==='grumpyLow'||k==='grumpyHigh')return v+' %';
+  if(k==='grumpyAfter')return v==1?'1 väckning':v+' väckningar';
   if(k==='lightDelay')return String(v).replace('.',',')+' s';
   if(k==='repEvery'||k==='repEvery2')return v==2?'annan':v+':e';
   if(k==='repN')return v==0?'0 gångerna (direkt till nästa steg)':v==1?'gången':v+' gångerna';
@@ -914,8 +937,8 @@ function bind(id,type){
   const upd=()=>{S[id]=type==='num'?parseFloat(el.value):el.value;if(out)out.textContent=fmt(id,S[id]);save();onSet(id);};
   el.oninput=upd;el.onchange=upd;if(out)out.textContent=fmt(id,S[id]);
 }
-['testPlay','chime','tap','tapDouble','motion','mic','dbl','nightOn','eveOn'].forEach(id=>bind(id,'chk'));
-['rate','motionThr','micThr','cooldown','lightDelay','repEvery','repN','repEvery2'].forEach(id=>bind(id,'num'));
+['testPlay','chime','tap','tapDouble','motion','mic','dbl','nightOn','eveOn','grumpyOn'].forEach(id=>bind(id,'chk'));
+['rate','motionThr','micThr','cooldown','lightDelay','repEvery','repN','repEvery2','grumpyWin','grumpyLow','grumpyHigh','grumpyAfter'].forEach(id=>bind(id,'num'));
 onSet('cooldown');
 ['mode','nightFrom','nightTo','visual','webhook','eveFrom'].forEach(id=>bind(id,'str'));
 
