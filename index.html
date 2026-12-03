@@ -343,7 +343,7 @@ function showRec(){
   $('#ovMeta').textContent=m.day?m.day+' december':CATNAME[catOf(m)];
   $('#ovText').textContent=m.text||m.name||'';
   const has=m.kind==='audio'&&!!m.blob;
-  $('#ovStatus').textContent=has?'✓ Inspelad. Tryck ▶ för att lyssna med tomterösten, eller spela in igen.':'Inte inspelad än.';
+  $('#ovStatus').textContent=has?'✓ Inspelad. Tryck ▶ för att lyssna med tomterösten, eller spela in igen.':'Inte inspelad än. Tips: prata långsamt och lite viskande.';
   $('#ovRec').textContent=has?'🎙 Spela in igen':'🎙 Spela in';
   $('#ovPlay').disabled=!has;$('#ovDel').disabled=!(has&&m.text);
   $('#ovPrev').disabled=recIdx===0;$('#ovNext').disabled=recIdx>=recList.length-1;
