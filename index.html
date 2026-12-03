@@ -54,6 +54,7 @@ button:disabled{opacity:.4}
 h3.sub{font-size:.98rem;color:var(--gold);margin:14px 0 2px;font-weight:600}
 a{color:var(--gold)}
 #pad{height:190px;border:2px dashed #6b4d17;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:1.1rem;color:var(--mut);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .15s,border-color .15s}
+#padTxt{white-space:pre-line}
 #pad.hit{background:#4a3410;border-color:var(--gold);color:var(--txt)}
 #pad.wake{background:#1f4a2c;border-color:#6fd08f;color:#fff;font-size:1.4rem}
 .vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;font-size:.95rem}
@@ -174,6 +175,7 @@ a{color:var(--gold)}
       <div>Väckningar <b id="wakeCnt">0</b><br><span class="mut">knack <span id="knockCnt">0</span></span></div>
     </div>
     <label class="chk"><input id="testPlay" type="checkbox"> Spela nissen när testet lyckas</label>
+    <p class="mut">Medan nissen pratar, och 1,5 s efteråt, räknas inga knack – annars väcker han sig själv med sin egen röst. I loggen syns de som ”ignoreras”. Pausen efter meddelande gäller inte här.</p>
     <div class="row"><button id="micStart">🎤 Starta mikrofonen</button><button id="padReset">Nollställ</button></div>
     <ol id="padLog" class="mut"></ol>
     <p class="mut">Knacka som barnen kommer att göra, och gå förbi dörren. Rätt gräns ger en väckning för knack-knack men ingen när du går förbi. Lamporna i Home Assistant tänds bara i nisseläget.</p>
@@ -776,24 +778,36 @@ function padShow(cls,txt,ms){
 }
 // Idle text: only invite tapping when tapping actually wakes the nisse
 function padIdle(){$('#padTxt').textContent=S.tap?'Knacka på dörren – eller tryck här':'Knacka på dörren';}
+const SRCNAME={'ljud':'ljud (mikrofonen)','rörelse':'rörelse (sensorn)','tryck':'tryck','dubbeltryck':'dubbeltryck'};
 function knock(src,val){
   const t=Date.now();
-  if(busy||t-lastEnd<1500)return;   // ignorera nissens eget ljud
   if(t-lastKnock<180)return;        // ett knack = en händelse
+  // While the nisse speaks (and just after) the phone hears and feels itself:
+  // in nisse mode those knocks are ignored; on the test pad they are shown as ignored.
+  const self=busy||t-lastEnd<1500;
+  if(self&&armed)return;
   lastKnock=t;
   if(!armed){
     knockCnt++;$('#knockCnt').textContent=knockCnt;
-    padLog('👊 knack ('+src+(val!=null?' '+val:'')+')');
-    padShow('hit',S.dbl?'👊 Knack! …en gång till':'👊 Knack!',S.dbl?1500:700);
+    const what='👊 knack – '+SRCNAME[src]+(val!=null?' '+val:'');
+    if(self){padLog(what+' (ignoreras, nissen pratar)');return;}
+    padLog(what);
+    padShow('hit',(S.dbl?'👊 Knack! …en gång till':'👊 Knack!')+'\n'+src,S.dbl?1500:700);
   }
-  if(S.dbl){knocks=knocks.filter(k=>t-k<1500);knocks.push(t);if(knocks.length<2)return;knocks=[];}
+  if(S.dbl){
+    knocks=knocks.filter(k=>t-k.t<1500);knocks.push({t,src});
+    if(knocks.length<2)return;
+    const srcs=[...new Set(knocks.map(k=>k.src))];knocks=[];
+    wakeUp(srcs.join(' + '));return;
+  }
   wakeUp(src);
 }
 function wakeUp(src){
   if(armed){trigger(src);return;}
   wakeCnt++;$('#wakeCnt').textContent=wakeCnt;
-  padLog('✨ nissen vaknar ('+src+')');
-  padShow('wake','✨ Nissen vaknar!',2500);
+  const by=src.split(' + ').map(x=>SRCNAME[x]||x).join(' + ');
+  padLog('✨ nissen vaknar av '+by);
+  padShow('wake','✨ Nissen vaknar!\nav '+src,2500);
   if(S.testPlay)trigger(src,true);
 }
 let lastPadTap=0;
@@ -947,8 +961,10 @@ let wl=null;
 async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&armed)wake();});
 document.querySelectorAll('.goBtn').forEach(b=>b.onclick=goStage);
+let stageRun=0;   // bumped on every start/stop, so a slow start cannot arm after an exit
 async function goStage(){
   if(!MSGS.length){note('Lägg till minst ett meddelande först.');return;}
+  const run=++stageRun;
   unlock();
   try{const el=document.documentElement;const fs=el.requestFullscreen||el.webkitRequestFullscreen;if(fs)fs.call(el);}catch(e){}
   wake();
@@ -956,8 +972,13 @@ async function goStage(){
   $('#hint').style.opacity=1;setTimeout(()=>$('#hint').style.opacity=0,4000);
   if(S.motion)startMotion();
   if(S.mic)await startMic();
-  for(const m of MSGS)if(m.kind==='audio'){try{await getBuf(m);}catch(e){note('Kunde inte läsa ljudfilen "'+m.name+'".');}}
+  if(run!==stageRun)return;   // exited while the microphone started
   armed=true;
+  // Decode recordings in the background so the first knock is answered at once
+  for(const m of MSGS)if(m.kind==='audio'){
+    if(run!==stageRun)return;
+    try{await getBuf(m);}catch(e){note('Kunde inte läsa ljudfilen "'+m.name+'".');}
+  }
 };
 let lastTap=0;
 $('#stage').addEventListener('pointerdown',e=>{
@@ -972,7 +993,7 @@ let exitT=null;const ex=$('#exit');
 ex.addEventListener('pointerdown',e=>{e.stopPropagation();clearTimeout(exitT);exitT=setTimeout(stopStage,2500);});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>ex.addEventListener(ev,()=>clearTimeout(exitT)));
 function stopStage(){
-  armed=false;$('#stage').hidden=true;$('#setup').hidden=false;
+  stageRun++;armed=false;$('#stage').hidden=true;$('#setup').hidden=false;
   try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(e){}
   try{if(wl){wl.release();wl=null;}}catch(e){}
 }
