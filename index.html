@@ -749,8 +749,10 @@ function padLog(txt){
 }
 function padShow(cls,txt,ms){
   const p=$('#pad');p.classList.remove('hit','wake');void p.offsetWidth;p.classList.add(cls);$('#padTxt').textContent=txt;
-  clearTimeout(padT);padT=setTimeout(()=>{p.classList.remove('hit','wake');$('#padTxt').textContent='Knacka på dörren – eller tryck här';},ms);
+  clearTimeout(padT);padT=setTimeout(()=>{p.classList.remove('hit','wake');padIdle();},ms);
 }
+// Idle text: only invite tapping when tapping actually wakes the nisse
+function padIdle(){$('#padTxt').textContent=S.tap?'Knacka på dörren – eller tryck här':'Knacka på dörren';}
 function knock(src,val){
   const t=Date.now();
   if(busy||t-lastEnd<1500)return;   // ignorera nissens eget ljud
@@ -775,12 +777,15 @@ let lastPadTap=0;
 $('#pad').addEventListener('pointerdown',e=>{
   e.preventDefault();unlock();
   if(S.mic&&!micOn)startMic();
+  if(!S.tap)return;   // tapping is off: the pad only shows sound and motion knocks
   const t=Date.now();
   if(!S.tapDouble){padLog('👆 tryck');wakeUp('tryck');return;}
   if(t-lastPadTap<600){lastPadTap=0;padLog('👆👆 dubbeltryck');wakeUp('dubbeltryck');}
   else{lastPadTap=t;padLog('👆 tryck');padShow('hit','👆 …en gång till',700);}
 });
-$('#micStart').onclick=async()=>{unlock();if(await startMic()){$('#micStart').textContent='🎤 Mikrofonen är på';if(!S.mic)note('Mikrofonen lyssnar, men bocka i ”Knacka – lyssna med mikrofonen” för att den ska räknas som knack.');}};
+$('#micStart').onclick=async()=>{unlock();if(await startMic()){$('#micStart').textContent='🎤 Mikrofonen är på';if(!S.mic)note('Mikrofonen lyssnar, men bocka i ”Lyssna efter knack med mikrofonen” för att den ska räknas som knack.');}};
+$('#tap').addEventListener('change',()=>setTimeout(padIdle,0));
+padIdle();
 $('#padReset').onclick=()=>{knockCnt=wakeCnt=0;$('#knockCnt').textContent='0';$('#wakeCnt').textContent='0';$('#padLog').innerHTML='';};
 let motionOn=false,mPeak=0,base=null;
 function onMotion(e){
