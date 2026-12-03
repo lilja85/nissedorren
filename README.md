@@ -81,7 +81,9 @@ Det här gäller bara om du lägger filen någon annanstans än på GitHub Pages
 Chrome blockerar mikrofon, inspelning, rörelsesensor och Wake Lock om sidan inte räknas som säker. Så här löser du det:
 
 1. **GitHub Pages (egen fork):** https fungerar direkt. Webbläsaren blockerar dock anrop från en https-sida till en webhook över http (mixed content).
-2. **Home Assistant:** lägg filen i `/config/www/` och öppna `http://<HA-IP>:8123/local/index.html`. Sätt sedan Chrome-flaggan `chrome://flags/#unsafely-treat-insecure-origin-as-secure` till `http://<HA-IP>:8123`. Då räcker det med sökvägen `/api/webhook/<id>` som webhook.
+2. **Home Assistant:** lägg filen i `/config/www/` och öppna `<din HA-adress>/local/index.html`.
+   - Når du Home Assistant via **https** behövs inget mer.
+   - Når du Home Assistant via **http**, till exempel `http://<HA-IP>:8123`, räknas sidan inte som säker. Öppna då `chrome://flags/#unsafely-treat-insecure-origin-as-secure` i Chrome på mobilen, lägg in `http://<HA-IP>:8123`, välj *Enabled* och starta om Chrome.
 3. **Nedladdad fil:** tryck och talsyntes fungerar, men inte knackning eller inspelning.
 
 ### Home Assistant-automation (exempel)
@@ -110,3 +112,5 @@ actions:
 ```
 
 Sidan anropar inte webhooken under nattläget. Låt därför nattlägets sluttid och `after:` i automationen vara samma tid.
+
+**Webhook-adressen:** ligger sidan i Home Assistant (`/local/`) räcker det att fylla i sökvägen `/api/webhook/<id>` under *Skärm och Home Assistant*, eftersom sidan och Home Assistant har samma adress. Kör du Home Assistant med http behöver du också Chrome-flaggan från [Kräver en säker adress](#kräver-en-säker-adress). Annars blockerar Chrome mikrofon, rörelsesensor och inspelning. Ligger sidan någon annanstans, till exempel på GitHub Pages, fyller du i hela adressen, till exempel `https://<din-ha-adress>/api/webhook/<id>`.
