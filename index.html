@@ -123,7 +123,7 @@ a{color:var(--gold)}
     <select id="flt">
       <option value="all">Alla</option>
       <option value="unrec">Ej inspelade (talsyntes)</option>
-      <option value="today">Dagens (datum)</option>
+      <option value="today">I dag och i morgon (datum)</option>
       <option value="days">Alla dagstexter (1–24 dec)</option>
       <option value="general">Allmänna hälsningar</option>
       <option value="grumpy">Tjat – ”ni stör!”</option>
@@ -371,7 +371,7 @@ function render(){
 }
 function currentShown(){
   const f=S.flt,td=todayDay();
-  return MSGS.filter(m=>f==='all'||(f==='unrec'?m.kind==='text':f==='today'?(td&&m.day===td):f==='days'?m.day>0:(!m.day&&catOf(m)===f)))
+  return MSGS.filter(m=>f==='all'||(f==='unrec'?m.kind==='text':f==='today'?(m.day>0&&(m.day===td||m.day===tmDay())):f==='days'?m.day>0:(!m.day&&catOf(m)===f)))
     .sort((a,b)=>((a.day||99)-(b.day||99))||(CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b)))||(a.order-b.order));
 }
 
@@ -682,6 +682,7 @@ function isEvening(){
 }
 function todayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function todayDay(){const d=new Date();return d.getMonth()===11&&d.getDate()<=24?d.getDate():0;}
+function tmDay(){const d=new Date();d.setDate(d.getDate()+1);return d.getMonth()===11&&d.getDate()<=24?d.getDate():0;}
 const CATS=['morning','general','grumpy','evening','sleep'];
 function catOf(m){return m.cat||(m.sleep?'sleep':'general');}
 function hasMorning(){return MSGS.some(m=>catOf(m)==='morning');}
@@ -921,7 +922,7 @@ setInterval(()=>{
 let rec=null,recChunks=[],recStream=null;
 const CATLABEL={general:'Hälsning',grumpy:'Tjat',sleep:'Natt',morning:'Morgon',evening:'Kväll'};
 $('#newDay').innerHTML=Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' december</option>').join('');
-$('#newDay').value=String(todayDay()||1);
+$('#newDay').value=String((new Date().getHours()>=15&&tmDay())||todayDay()||tmDay()||1);
 $('#newCat').onchange=()=>{$('#newDayWrap').hidden=$('#newCat').value!=='day';};
 function newSpec(){
   const c=$('#newCat').value,t=$('#newText').value.trim();
