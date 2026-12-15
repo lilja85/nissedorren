@@ -34,6 +34,11 @@ details.card>summary::before{content:"▸";color:var(--mut);transition:transform
 details.card[open]>summary::before{transform:rotate(90deg)}
 details.card[open]>summary{margin-bottom:8px}
 .cnt{color:var(--mut);font-weight:400;font-size:.9rem}
+.grp{margin:16px 0 2px;color:var(--gold);font-size:.9rem;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:4px}
+.msg.flash{animation:flash 2.5s ease-out}
+@keyframes flash{0%,40%{background:#4a3410}100%{background:transparent}}
+.newDone{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#1f3a26;border:1px solid #3f8f5a;border-radius:10px;padding:10px;color:var(--txt)}
+.newDone span{flex:1 1 100%}
 .scroll{overflow-x:auto}
 #statTbl{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
 #statTbl th,#statTbl td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -90,6 +95,28 @@ a{color:var(--gold)}
     <p id="unrec" class="mut" hidden><span id="unrecTxt"></span> <button id="showUnrec">Visa dem</button></p>
   </div>
 
+  <details class="card" data-k="add">
+    <summary>➕ Lägg till nytt meddelande</summary>
+    <label for="newText"><b>1.</b> Vad ska nissen säga?</label>
+    <textarea id="newText" rows="3" placeholder="Hej hej! Tack för gröten igår, den var jättegod!"></textarea>
+    <p class="mut">Texten visas i stort format medan du spelar in. Spelar du inte in läser talsyntesen upp den.</p>
+    <label for="newCat"><b>2.</b> När ska nissen säga det?</label>
+    <select id="newCat">
+      <option value="general">Hälsning – slumpas när dagens texter är spelade</option>
+      <option value="day">Dagtext – hör till ett visst datum</option>
+      <option value="morning">Morgon – första väckningen, sedan tänds lamporna</option>
+      <option value="evening">Kväll – från kvällsläget till nattläget</option>
+      <option value="grumpy">Tjat – när barnen knackar ofta</option>
+      <option value="sleep">Natt – nissen sover</option>
+    </select>
+    <div id="newDayWrap" hidden><label for="newDay">Datum</label><select id="newDay"></select></div>
+    <p style="margin:14px 0 6px;color:var(--mut);font-size:.92rem"><b>3.</b> Hur ska nissen låta?</p>
+    <button id="newRec" class="rec big">🎙 Spela in med min röst</button>
+    <div class="row" style="margin-top:8px"><button id="newTts">💬 Spara som talsyntes</button><button id="newFile">📁 Välj ljudfil</button></div>
+    <input id="newFileIn" type="file" accept="audio/*" hidden>
+    <div id="newMsg" class="mut" style="margin-top:10px"></div>
+  </details>
+
   <details class="card" data-k="msgs">
     <summary>Nissens meddelanden <span id="msgCount" class="cnt"></span></summary>
     <label for="flt">Visa</label>
@@ -105,17 +132,9 @@ a{color:var(--gold)}
       <option value="evening">Kväll – mat, tänder och pyjamas</option>
     </select>
     <div id="list" style="margin-top:8px"></div>
-    <div class="row" style="margin-top:10px">
-      <button id="recBtn" class="rec">🎙 Spela in nytt</button>
-      <button id="fileBtn">📁 Ljudfil</button>
-    </div>
-    <input id="file" type="file" accept="audio/*" multiple hidden>
-    <label for="txt">…eller skriv något nissen ska säga (talsyntes)</label>
-    <textarea id="txt" rows="2" placeholder="Hej hej! Tack för gröten igår, den var jättegod!"></textarea>
-    <div class="row" style="margin-top:8px"><button id="addText">Lägg till text</button></div>
     <div class="row" style="margin-top:8px"><button id="clearAll">🗑 Rensa alla meddelanden</button></div>
     <p class="mut">💡 Färdiga texter finns under <b>Exempel på nissetexter</b> nedan. Läs in dem först, så kan du spela in dem en i taget: välj <b>Ej inspelade</b> ovan, tryck 🎙 på första raden och gå vidare med <b>Nästa ›</b>.</p>
-    <p class="mut">Datum = texten hör till den dagen. Typ: <b>Hälsning</b> (slumpas när dagens texter är slut), <b>Tjat</b> (nissen klagar när barnen knackar ofta), <b>Natt</b> (bara under nattläget). 🎙 på en rad = spela in den med din röst.</p>
+    <p class="mut">Nya meddelanden lägger du till under <b>➕ Lägg till nytt meddelande</b> ovan. Datum = texten hör till den dagen. Typ: <b>Hälsning</b> (slumpas när dagens texter är slut), <b>Tjat</b> (nissen klagar när barnen knackar ofta), <b>Natt</b> (bara under nattläget). 🎙 på en rad = spela in den med din röst.</p>
   </details>
 
   <details class="card" data-k="import">
@@ -301,6 +320,8 @@ function tx(mode,fn){return openDB().then(d=>new Promise((res,rej)=>{
 async function load(){
   try{MSGS=(await tx('readonly',s=>s.getAll()))||[];}
   catch(e){MSGS=[];note('Kunde inte öppna lagringen – meddelanden finns bara kvar tills sidan stängs.');}
+  MSGS.filter(m=>m.pending&&!m.blob&&!m.text).forEach(m=>delMsg(m.id));
+  MSGS.forEach(m=>{if(m.pending)delete m.pending;});
   MSGS.sort((a,b)=>a.order-b.order);render();
 }
 async function addMsg(m){
@@ -327,8 +348,12 @@ function render(){
   head.textContent=shown.length+' meddelanden här, '+recd+' inspelade med din röst (🎵), '+(shown.length-recd)+' talsyntes (💬).';
   L.appendChild(head);
   if(!shown.length){L.insertAdjacentHTML('beforeend','<div class="mut">Inget att visa med det här filtret.</div>');return;}
+  const GRP={general:'Hälsningar',grumpy:'Tjat',sleep:'Natt',morning:'Morgon',evening:'Kväll'};
+  let lastG=null;
   shown.forEach(m=>{
-    const d=document.createElement('div');d.className='msg';
+    const g=m.day?'d'+m.day:catOf(m);
+    if(g!==lastG){lastG=g;const h=document.createElement('div');h.className='grp';h.textContent=m.day?m.day+' december':GRP[catOf(m)];L.appendChild(h);}
+    const d=document.createElement('div');d.className='msg';d.dataset.id=m.id;
     const n=document.createElement('div');n.className='name';
     n.textContent=(m.kind==='text'?'💬 ':'🎵 ')+(m.text||m.name||'');
     const sel=document.createElement('select');sel.style.width='auto';sel.style.padding='6px';
@@ -353,15 +378,15 @@ function currentShown(){
 /* ---------- inspelning per rad ---------- */
 let recList=[],recIdx=0,ovRec=null,ovStream=null,ovChunks=[];
 const CATNAME={general:'Hälsning',grumpy:'Tjat',sleep:'Natt',morning:'Morgon',evening:'Kväll'};
-function openRec(m){
-  recList=currentShown();recIdx=Math.max(0,recList.findIndex(x=>x.id===m.id));
+function openRec(m,list){
+  recList=list||currentShown();recIdx=Math.max(0,recList.findIndex(x=>x.id===m.id));
   $('#recOv').hidden=false;showRec();
 }
 function showRec(){
   const m=recList[recIdx];if(!m)return;
   $('#ovPos').textContent=(recIdx+1)+' av '+recList.length;
   $('#ovMeta').textContent=m.day?m.day+' december':CATNAME[catOf(m)];
-  $('#ovText').textContent=m.text||m.name||'';
+  $('#ovText').textContent=m.text||(m.pending?'Ingen text skriven – prata fritt.':m.name||'');
   const has=m.kind==='audio'&&!!m.blob;
   $('#ovStatus').textContent=has?'✓ Inspelad. Tryck ▶ för att lyssna med tomterösten, eller spela in igen.':'Inte inspelad än. Tips: prata långsamt och lite viskande.';
   $('#ovRec').textContent=has?'🎙 Spela in igen':'🎙 Spela in';
@@ -380,7 +405,8 @@ $('#ovRec').onclick=async()=>{
   ovRec.onstop=async()=>{
     ovStream.getTracks().forEach(t=>t.stop());b.classList.remove('on');
     m.blob=new Blob(ovChunks,{type:ovRec.mimeType||'audio/webm'});m.kind='audio';bufs.delete(m.id);
-    await updMsg(m);showRec();
+    await updMsg(m);
+    if(ovClosing){ovClosing=false;closeOv();}else showRec();
   };
   ovRec.start();b.classList.add('on');b.textContent='⏹ Stoppa';$('#ovStatus').textContent='🔴 Spelar in – läs texten ovan.';
 };
@@ -391,7 +417,18 @@ $('#ovDel').onclick=()=>{
 };
 $('#ovPrev').onclick=()=>{if(recording()||recIdx===0)return;recIdx--;showRec();};
 $('#ovNext').onclick=()=>{if(recording()||recIdx>=recList.length-1)return;recIdx++;showRec();};
-$('#ovClose').onclick=()=>{if(recording())ovRec.stop();$('#recOv').hidden=true;render();};
+let ovClosing=false;
+function closeOv(){
+  $('#recOv').hidden=true;
+  recList.filter(x=>x.pending).forEach(m=>{
+    delete m.pending;
+    if(m.blob){updMsg(m);newDone(m,'inspelad med din röst');}
+    else if(m.text){updMsg(m);newDone(m,'sparad som talsyntes (ingen inspelning gjordes)');}
+    else{delMsg(m.id);$('#newMsg').textContent='Ingen inspelning gjordes, så inget sparades.';}
+  });
+  render();
+}
+$('#ovClose').onclick=()=>{if(recording()){ovClosing=true;ovRec.stop();return;}closeOv();};
 
 $('#clearAll').onclick=async()=>{
   if(!MSGS.length)return;
@@ -882,24 +919,48 @@ setInterval(()=>{
 
 /* ---------- inspelning ---------- */
 let rec=null,recChunks=[],recStream=null;
-$('#recBtn').onclick=async()=>{
-  const b=$('#recBtn');
-  if(rec&&rec.state==='recording'){rec.stop();return;}
-  if(typeof MediaRecorder==='undefined'){note('Inspelning stöds inte här – spela in med röstmemo-appen och välj "Ljudfil".');return;}
-  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true});}
-  catch(e){note('Kan inte spela in ('+(e.message||e.name)+'). Spela in med telefonens röstmemo-app och välj "Ljudfil".');return;}
-  recChunks=[];rec=new MediaRecorder(recStream);
-  rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data);};
-  rec.onstop=()=>{
-    recStream.getTracks().forEach(t=>t.stop());b.classList.remove('on');b.textContent='🎙 Spela in';
-    const blob=new Blob(recChunks,{type:rec.mimeType||'audio/webm'});
-    addMsg({kind:'audio',blob,name:'Inspelning '+(MSGS.filter(m=>m.kind==='audio').length+1),sleep:false});
-  };
-  rec.start();b.classList.add('on');b.textContent='⏹ Stoppa';
+const CATLABEL={general:'Hälsning',grumpy:'Tjat',sleep:'Natt',morning:'Morgon',evening:'Kväll'};
+$('#newDay').innerHTML=Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' december</option>').join('');
+$('#newDay').value=String(todayDay()||1);
+$('#newCat').onchange=()=>{$('#newDayWrap').hidden=$('#newCat').value!=='day';};
+function newSpec(){
+  const c=$('#newCat').value,t=$('#newText').value.trim();
+  return {text:t,cat:c==='day'?'general':c,day:c==='day'?parseInt($('#newDay').value,10):0};
+}
+function showRow(id){
+  const d=document.querySelector('details[data-k=msgs]');d.open=true;
+  if(!currentShown().some(x=>x.id===id)){S.flt='all';$('#flt').value='all';save();}
+  render();
+  const r=document.querySelector('.msg[data-id="'+id+'"]');
+  if(r){r.classList.add('flash');try{r.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+}
+function newDone(m,how){
+  $('#newText').value='';
+  const box=$('#newMsg');box.innerHTML='';
+  const w=document.createElement('div');w.className='newDone';
+  const t=document.createElement('span');
+  t.textContent='✓ ”'+(m.text||m.name)+'” är '+how+' och ligger under '+(m.day?m.day+' december':CATLABEL[catOf(m)])+'.';
+  w.append(t,mkBtn('▶ Lyssna',()=>{unlock();playMsg(m);}),mkBtn('Visa i listan',()=>showRow(m.id)));
+  box.appendChild(w);
+}
+function needText(){$('#newMsg').textContent='Skriv först vad nissen ska säga (steg 1).';$('#newText').focus();}
+$('#newTts').onclick=async()=>{
+  const sp=newSpec();if(!sp.text)return needText();
+  const m={kind:'text',text:sp.text,name:sp.text,cat:sp.cat,day:sp.day,sleep:sp.cat==='sleep'};
+  await addMsg(m);newDone(m,'sparad som talsyntes');
 };
-$('#fileBtn').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{Array.from(e.target.files).forEach(f=>addMsg({kind:'audio',blob:f,name:f.name.replace(/\.[^.]+$/,''),sleep:false}));e.target.value='';};
-$('#addText').onclick=()=>{const t=$('#txt').value.trim();if(!t)return;addMsg({kind:'text',text:t,name:t,sleep:false});$('#txt').value='';};
+$('#newFile').onclick=()=>$('#newFileIn').click();
+$('#newFileIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const sp=newSpec();
+  const m={kind:'audio',blob:f,text:sp.text,name:sp.text||f.name.replace(/\.[^.]+$/,''),cat:sp.cat,day:sp.day,sleep:sp.cat==='sleep'};
+  await addMsg(m);newDone(m,'tillagd från ljudfil');
+};
+$('#newRec').onclick=async()=>{
+  const sp=newSpec();
+  const m={kind:'text',text:sp.text,name:sp.text||'Egen inspelning '+new Date().toLocaleDateString('sv-SE'),cat:sp.cat,day:sp.day,sleep:sp.cat==='sleep',pending:true};
+  await addMsg(m);openRec(m,[m]);
+};
 $('#test').onclick=()=>{unlock();trigger('test',true);};
 async function loadPack(which){
   const have=new Set(MSGS.filter(m=>m.text).map(m=>m.text));
